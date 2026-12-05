@@ -1,0 +1,540 @@
+/**
+ * One conversation with a Bot.
+ *
+ * The person's messages are right-aligned bubbles; the Bot's replies are
+ * full-width markdown with no bubble, which reads better for long answers.
+ * OpenBot gives token clients no streaming, so a reply arrives whole: while it
+ * is on the way a status pill floats above the composer with a running timer.
+ * A turn that needs the person's approval shows as a card above the composer
+ * instead of in the thread, so it can't scroll out of sight.
+ */
+
+import React, { useEffect, useRef, useState } from 'react';
+import {
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
+} from 'react-native';
+import type { NativeScrollEvent, NativeSyntheticEvent } from 'react-native';
+import * as Clipboard from 'expo-clipboard';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useTheme } from '@principal-ade/industry-theme';
+
+import { LoadingSpinner } from '../../components/LoadingSpinner';
+import { LucideIcon } from '../../components/LucideIcon';
+import { BotAvatar } from './BotAvatar';
+import { BotMarkdown } from './BotMarkdown';
+import { TypingDots } from './TypingDots';
+import { clockTime, elapsedLabel } from './types';
+import type { OpenBotBot, OpenBotMessage } from './types';
+
+/** Closer to the end than this still counts as reading the latest message. */
+const AT_END_SLACK = 48;
+const TOUCH_TARGET = 44;
+
+interface ChatViewProps {
+  bot: OpenBotBot;
+  messages: OpenBotMessage[];
+  isLoading?: boolean;
+  onSend: (text: string) => void;
+  onRetry?: (message: OpenBotMessage) => void;
+  /** Open the pending approval where it can be answered. */
+  onReviewApproval?: () => void;
+  onBack?: () => void;
+}
+
+/** Re-renders once a second while `active`, for the working timer. */
+function useNow(active: boolean): number {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    if (!active) return;
+    setNow(Date.now());
+    const timer = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, [active]);
+  return now;
+}
+
+export function ChatView({
+  bot,
+  messages,
+  isLoading,
+  onSend,
+  onRetry,
+  onReviewApproval,
+  onBack,
+}: ChatViewProps) {
+  const { theme } = useTheme();
+  const insets = useSafeAreaInsets();
+  const scrollRef = useRef<ScrollView>(null);
+  const atEndRef = useRef(true);
+  const [atEnd, setAtEnd] = useState(true);
+  const [draft, setDraft] = useState('');
+  const [copiedId, setCopiedId] = useState<string | null>(null);
+
+  const last = messages[messages.length - 1];
+  const lastMine = last?.role === 'user' ? last : undefined;
+  const working = lastMine?.state === 'queued' || lastMine?.state === 'running';
+  const needsApproval = lastMine?.state === 'accepted';
+  const now = useNow(working);
+  const canSend = draft.trim().length > 0 && !working;
+
+  const send = () => {
+    if (!canSend) return;
+    onSend(draft.trim());
+    setDraft('');
+    // Sending always brings the thread back to the latest message.
+    atEndRef.current = true;
+    setAtEnd(true);
+  };
+
+  const onScroll = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
+    const { contentOffset, contentSize, layoutMeasurement } = event.nativeEvent;
+    const next =
+      contentSize.height - layoutMeasurement.height - contentOffset.y <= AT_END_SLACK;
+    atEndRef.current = next;
+    if (next !== atEnd) setAtEnd(next);
+  };
+
+  const copy = async (message: OpenBotMessage) => {
+    await Clipboard.setStringAsync(message.content);
+    setCopiedId(message.id);
+    setTimeout(() => setCopiedId((current) => (current === message.id ? null : current)), 1500);
+  };
+
+  const glass = {
+    backgroundColor: theme.colors.backgroundSecondary,
+    borderColor: theme.colors.border,
+  };
+
+  return (
+    <KeyboardAvoidingView
+      style={[styles.container, { backgroundColor: theme.colors.background }]}
+      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+    >
+      <View
+        style={[
+          styles.header,
+          { paddingTop: insets.top + 8, borderBottomColor: theme.colors.border },
+        ]}
+      >
+        {onBack ? (
+          <TouchableOpacity
+            onPress={onBack}
+            hitSlop={12}
+            style={styles.back}
+            accessibilityLabel="Back"
+          >
+            <LucideIcon name="ChevronLeft" size={26} color={theme.colors.text} />
+          </TouchableOpacity>
+        ) : null}
+        <BotAvatar id={bot.id} name={bot.name} size={34} />
+        <View style={styles.headerText}>
+          <Text style={[styles.headerName, { color: theme.colors.text }]} numberOfLines={1}>
+            {bot.name}
+          </Text>
+          {bot.description ? (
+            <Text
+              style={[styles.headerSub, { color: theme.colors.textSecondary }]}
+              numberOfLines={1}
+            >
+              {bot.description}
+            </Text>
+          ) : null}
+        </View>
+      </View>
+
+      <View style={styles.fill}>
+        {isLoading ? (
+          <View style={styles.centered}>
+            <LoadingSpinner size="large" color={theme.colors.primary} />
+          </View>
+        ) : messages.length === 0 ? (
+          <View style={styles.centered}>
+            <BotAvatar id={bot.id} name={bot.name} size={64} />
+            <Text style={[styles.emptyTitle, { color: theme.colors.text }]}>
+              Start a conversation with {bot.name}
+            </Text>
+            {bot.description ? (
+              <Text style={[styles.emptyBody, { color: theme.colors.textSecondary }]}>
+                {bot.description}
+              </Text>
+            ) : null}
+          </View>
+        ) : (
+          <ScrollView
+            ref={scrollRef}
+            contentContainerStyle={styles.thread}
+            onScroll={onScroll}
+            scrollEventThrottle={32}
+            keyboardShouldPersistTaps="handled"
+            onContentSizeChange={() => {
+              // Follow new messages only while the person is reading the end.
+              if (atEndRef.current) scrollRef.current?.scrollToEnd({ animated: false });
+            }}
+          >
+            {messages.map((message, index) => {
+              const next = messages[index + 1];
+              if (message.role === 'user') {
+                const grouped = next?.role === 'user';
+                return (
+                  <View
+                    key={message.id}
+                    style={[styles.mine, { marginBottom: grouped ? 4 : 20 }]}
+                  >
+                    <View style={[styles.bubble, { backgroundColor: theme.colors.surface }]}>
+                      <Text style={[styles.bubbleText, { color: theme.colors.text }]}>
+                        {message.content}
+                      </Text>
+                    </View>
+                    {message.state === 'failed' ? (
+                      <TouchableOpacity
+                        style={styles.meta}
+                        onPress={() => onRetry?.(message)}
+                        disabled={!onRetry}
+                        hitSlop={10}
+                      >
+                        <Text style={[styles.metaText, { color: theme.colors.error }]}>
+                          Not delivered{onRetry ? ' · Tap to retry' : ''}
+                        </Text>
+                      </TouchableOpacity>
+                    ) : !grouped && message.createdAt ? (
+                      <View style={styles.meta}>
+                        <Text style={[styles.metaText, { color: theme.colors.textMuted }]}>
+                          {clockTime(message.createdAt)}
+                        </Text>
+                      </View>
+                    ) : null}
+                  </View>
+                );
+              }
+
+              const copied = copiedId === message.id;
+              return (
+                <View key={message.id} style={styles.theirs}>
+                  <BotMarkdown>{message.content}</BotMarkdown>
+                  <View style={styles.meta}>
+                    <TouchableOpacity
+                      style={styles.metaButton}
+                      onPress={() => copy(message)}
+                      hitSlop={10}
+                      accessibilityLabel="Copy reply"
+                    >
+                      <LucideIcon
+                        name={copied ? 'Check' : 'Copy'}
+                        size={14}
+                        color={copied ? theme.colors.success : theme.colors.textMuted}
+                      />
+                      {copied ? (
+                        <Text style={[styles.metaText, { color: theme.colors.success }]}>
+                          Copied
+                        </Text>
+                      ) : null}
+                    </TouchableOpacity>
+                    {message.createdAt ? (
+                      <Text style={[styles.metaText, { color: theme.colors.textMuted }]}>
+                        {clockTime(message.createdAt)}
+                      </Text>
+                    ) : null}
+                  </View>
+                </View>
+              );
+            })}
+            {/* Room for the floating status pill, so it never covers the last line. */}
+            {working ? <View style={styles.pillSpacer} /> : null}
+          </ScrollView>
+        )}
+
+        <View style={styles.floating} pointerEvents="box-none">
+          {working ? (
+            <View style={[styles.pill, glass]}>
+              <TypingDots color={theme.colors.accent} />
+              <Text style={[styles.pillText, { color: theme.colors.text }]}>
+                {lastMine?.state === 'queued' ? 'Sending' : 'Working'}
+              </Text>
+              {lastMine?.state === 'running' && lastMine.createdAt ? (
+                <Text style={[styles.pillTime, { color: theme.colors.textSecondary }]}>
+                  {elapsedLabel(lastMine.createdAt, now)}
+                </Text>
+              ) : null}
+            </View>
+          ) : null}
+          {!atEnd ? (
+            <TouchableOpacity
+              style={[styles.jump, glass]}
+              onPress={() => scrollRef.current?.scrollToEnd({ animated: true })}
+              accessibilityLabel="Scroll to latest"
+            >
+              <LucideIcon name="ArrowDown" size={18} color={theme.colors.text} />
+            </TouchableOpacity>
+          ) : null}
+        </View>
+      </View>
+
+      {needsApproval ? (
+        <View
+          style={[
+            styles.approval,
+            { backgroundColor: theme.colors.surface, borderColor: theme.colors.border },
+          ]}
+        >
+          <View style={styles.approvalEyebrow}>
+            <LucideIcon name="ShieldAlert" size={14} color={theme.colors.warning} />
+            <Text style={[styles.eyebrowText, { color: theme.colors.warning }]}>
+              APPROVAL NEEDED
+            </Text>
+          </View>
+          <Text style={[styles.approvalTitle, { color: theme.colors.text }]}>
+            {bot.name} is waiting on you
+          </Text>
+          <Text style={[styles.approvalBody, { color: theme.colors.textSecondary }]}>
+            This step needs your go-ahead before {bot.name} continues.
+          </Text>
+          {onReviewApproval ? (
+            <TouchableOpacity
+              style={[styles.approvalButton, { backgroundColor: theme.colors.primary }]}
+              onPress={onReviewApproval}
+            >
+              <Text style={[styles.approvalButtonText, { color: theme.colors.background }]}>
+                Review request
+              </Text>
+            </TouchableOpacity>
+          ) : null}
+        </View>
+      ) : null}
+
+      <View style={[styles.composerDock, { paddingBottom: Math.max(insets.bottom, 12) }]}>
+        <View style={[styles.composer, glass]}>
+          <TextInput
+            style={[styles.input, { color: theme.colors.text }]}
+            placeholder={
+              needsApproval ? 'Send a message to redirect instead' : `Message ${bot.name}`
+            }
+            placeholderTextColor={theme.colors.textMuted}
+            value={draft}
+            onChangeText={setDraft}
+            multiline
+            // The web textarea starts two rows tall; native sizes to its content.
+            {...(Platform.OS === 'web' ? { numberOfLines: 1 } : null)}
+            maxLength={16000}
+          />
+          <TouchableOpacity
+            style={styles.sendTarget}
+            onPress={send}
+            disabled={!canSend}
+            accessibilityLabel="Send"
+          >
+            <View
+              style={[
+                styles.send,
+                { backgroundColor: canSend ? theme.colors.primary : theme.colors.muted },
+              ]}
+            >
+              <LucideIcon
+                name="ArrowUp"
+                size={18}
+                color={canSend ? theme.colors.background : theme.colors.textMuted}
+              />
+            </View>
+          </TouchableOpacity>
+        </View>
+      </View>
+    </KeyboardAvoidingView>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: { flex: 1 },
+  fill: { flex: 1 },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    paddingHorizontal: 12,
+    paddingBottom: 10,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+  },
+  back: { marginRight: -2 },
+  headerText: { flex: 1 },
+  headerName: {
+    fontSize: 16,
+    fontWeight: '600',
+  },
+  headerSub: { fontSize: 12 },
+  centered: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 32,
+    gap: 10,
+  },
+  emptyTitle: {
+    fontSize: 17,
+    fontWeight: '600',
+    textAlign: 'center',
+  },
+  emptyBody: {
+    fontSize: 14,
+    lineHeight: 20,
+    textAlign: 'center',
+  },
+  thread: {
+    paddingHorizontal: 16,
+    paddingTop: 16,
+    paddingBottom: 8,
+  },
+  mine: { alignItems: 'flex-end' },
+  theirs: {
+    marginBottom: 20,
+    paddingHorizontal: 2,
+  },
+  bubble: {
+    maxWidth: '85%',
+    borderRadius: 20,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+  },
+  bubbleText: {
+    fontSize: 16,
+    lineHeight: 23,
+  },
+  meta: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    marginTop: 8,
+    paddingHorizontal: 4,
+  },
+  metaButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+  },
+  metaText: {
+    fontSize: 12,
+    fontVariant: ['tabular-nums'],
+  },
+  pillSpacer: { height: TOUCH_TARGET + 8 },
+  floating: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 8,
+    flexDirection: 'row',
+    justifyContent: 'center',
+    alignItems: 'center',
+    gap: 8,
+  },
+  pill: {
+    height: TOUCH_TARGET,
+    borderRadius: TOUCH_TARGET / 2,
+    borderWidth: StyleSheet.hairlineWidth,
+    paddingHorizontal: 16,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    shadowColor: '#000',
+    shadowOpacity: 0.3,
+    shadowRadius: 12,
+    shadowOffset: { width: 0, height: 4 },
+    elevation: 6,
+  },
+  pillText: {
+    fontSize: 14,
+    fontWeight: '600',
+  },
+  pillTime: {
+    fontSize: 14,
+    fontVariant: ['tabular-nums'],
+  },
+  jump: {
+    width: TOUCH_TARGET,
+    height: TOUCH_TARGET,
+    borderRadius: TOUCH_TARGET / 2,
+    borderWidth: StyleSheet.hairlineWidth,
+    alignItems: 'center',
+    justifyContent: 'center',
+    shadowColor: '#000',
+    shadowOpacity: 0.3,
+    shadowRadius: 12,
+    shadowOffset: { width: 0, height: 4 },
+    elevation: 6,
+  },
+  approval: {
+    marginHorizontal: 12,
+    marginBottom: 10,
+    borderRadius: 20,
+    borderWidth: StyleSheet.hairlineWidth,
+    padding: 16,
+    gap: 6,
+  },
+  approvalEyebrow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  eyebrowText: {
+    fontSize: 12,
+    fontWeight: '700',
+    letterSpacing: 1.1,
+  },
+  approvalTitle: {
+    fontSize: 18,
+    fontWeight: '700',
+  },
+  approvalBody: {
+    fontSize: 14,
+    lineHeight: 19,
+  },
+  approvalButton: {
+    marginTop: 8,
+    height: TOUCH_TARGET,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  approvalButtonText: {
+    fontSize: 16,
+    fontWeight: '600',
+  },
+  composerDock: {
+    paddingHorizontal: 12,
+    paddingTop: 4,
+  },
+  composer: {
+    flexDirection: 'row',
+    alignItems: 'flex-end',
+    borderRadius: 24,
+    borderWidth: StyleSheet.hairlineWidth,
+    paddingLeft: 16,
+    paddingRight: 2,
+    minHeight: 48,
+  },
+  input: {
+    flex: 1,
+    // Four lines, then the text scrolls inside the pill.
+    maxHeight: 4 * 22 + 26,
+    paddingTop: 13,
+    paddingBottom: 13,
+    fontSize: 16,
+    lineHeight: 22,
+  },
+  sendTarget: {
+    width: TOUCH_TARGET,
+    height: 46,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  send: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+});

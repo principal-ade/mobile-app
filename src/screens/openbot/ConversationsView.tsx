@@ -1,0 +1,281 @@
+/**
+ * The Chat tab's home: the Bots this app was granted at sign-in, and the
+ * conversations with them.
+ */
+
+import React from 'react';
+import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useTheme } from '@principal-ade/industry-theme';
+
+import { LoadingSpinner } from '../../components/LoadingSpinner';
+import { LucideIcon } from '../../components/LucideIcon';
+import { BotAvatar } from './BotAvatar';
+import { dayGroup, relativeTime } from './types';
+import type { OpenBotBot, OpenBotConversation } from './types';
+
+interface ConversationsViewProps {
+  bots: OpenBotBot[];
+  conversations: OpenBotConversation[];
+  isLoading?: boolean;
+  error?: string | null;
+  onOpenConversation: (conversation: OpenBotConversation) => void;
+  /** Start a new conversation with a Bot. */
+  onStartChat: (bot: OpenBotBot) => void;
+  onRetry?: () => void;
+}
+
+export function ConversationsView({
+  bots,
+  conversations,
+  isLoading,
+  error,
+  onOpenConversation,
+  onStartChat,
+  onRetry,
+}: ConversationsViewProps) {
+  const { theme } = useTheme();
+  const insets = useSafeAreaInsets();
+  const botName = (conversation: OpenBotConversation) =>
+    bots.find((bot) => bot.id === conversation.agentIds[0])?.name ?? conversation.name;
+  const groups = (['Today', 'Yesterday', 'Older'] as const)
+    .map((label) => ({
+      label,
+      items: conversations.filter((item) => dayGroup(item.lastMessageAt) === label),
+    }))
+    .filter((group) => group.items.length > 0);
+
+  return (
+    <View style={[styles.container, { backgroundColor: theme.colors.background }]}>
+      <View style={[styles.header, { paddingTop: insets.top + 12 }]}>
+        <Text style={[styles.title, { color: theme.colors.text }]}>Chat</Text>
+      </View>
+
+      {isLoading ? (
+        <View style={styles.centered}>
+          <LoadingSpinner size="large" color={theme.colors.primary} />
+        </View>
+      ) : error ? (
+        <View style={styles.centered}>
+          <Text style={[styles.emptyTitle, { color: theme.colors.text }]}>
+            Couldn&apos;t load your chats
+          </Text>
+          <Text style={[styles.emptyBody, { color: theme.colors.textSecondary }]}>{error}</Text>
+          {onRetry ? (
+            <TouchableOpacity
+              style={[styles.retry, { borderColor: theme.colors.border }]}
+              onPress={onRetry}
+            >
+              <Text style={{ color: theme.colors.text, fontWeight: '600' }}>Try again</Text>
+            </TouchableOpacity>
+          ) : null}
+        </View>
+      ) : (
+        <ScrollView contentContainerStyle={{ paddingBottom: 24 }}>
+          {bots.length > 0 ? (
+            <>
+              <Text style={[styles.sectionTitle, { color: theme.colors.textSecondary }]}>
+                YOUR BOTS
+              </Text>
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={styles.botStrip}
+              >
+                {bots.map((bot) => (
+                  <TouchableOpacity
+                    key={bot.id}
+                    style={styles.botChip}
+                    onPress={() => onStartChat(bot)}
+                  >
+                    <BotAvatar id={bot.id} name={bot.name} size={56} />
+                    <Text
+                      style={[styles.botChipName, { color: theme.colors.text }]}
+                      numberOfLines={1}
+                    >
+                      {bot.name}
+                    </Text>
+                  </TouchableOpacity>
+                ))}
+              </ScrollView>
+            </>
+          ) : null}
+
+          {conversations.length === 0 ? (
+            <Text style={[styles.sectionTitle, { color: theme.colors.textSecondary }]}>
+              CONVERSATIONS
+            </Text>
+          ) : null}
+
+          {conversations.length === 0 ? (
+            <View style={styles.empty}>
+              <LucideIcon name="MessageCircle" size={32} color={theme.colors.textMuted} />
+              <Text style={[styles.emptyTitle, { color: theme.colors.text }]}>
+                No conversations yet
+              </Text>
+              <Text style={[styles.emptyBody, { color: theme.colors.textSecondary }]}>
+                {bots.length > 0
+                  ? 'Pick a Bot above to start one.'
+                  : 'This app has no Bots yet. Sign in again to choose some.'}
+              </Text>
+            </View>
+          ) : (
+            groups.map((group) => (
+              <View key={group.label}>
+                <Text style={[styles.groupTitle, { color: theme.colors.textMuted }]}>
+                  {group.label}
+                </Text>
+                <View style={[styles.list, { backgroundColor: theme.colors.surface }]}>
+                  {group.items.map((conversation, index) => (
+                    <TouchableOpacity
+                      key={conversation.id}
+                      style={[
+                        styles.row,
+                        index > 0 && {
+                          borderTopWidth: StyleSheet.hairlineWidth,
+                          borderTopColor: theme.colors.border,
+                        },
+                      ]}
+                      onPress={() => onOpenConversation(conversation)}
+                    >
+                      <BotAvatar
+                        id={conversation.agentIds[0] ?? conversation.id}
+                        name={botName(conversation)}
+                      />
+                      <View style={styles.rowText}>
+                        <View style={styles.rowTop}>
+                          <Text
+                            style={[styles.rowName, { color: theme.colors.text }]}
+                            numberOfLines={1}
+                          >
+                            {botName(conversation)}
+                          </Text>
+                          <Text style={[styles.rowTime, { color: theme.colors.textMuted }]}>
+                            {relativeTime(conversation.lastMessageAt)}
+                          </Text>
+                        </View>
+                        <Text
+                          style={[
+                            styles.rowPreview,
+                            {
+                              color: conversation.active
+                                ? theme.colors.accent
+                                : theme.colors.textSecondary,
+                            },
+                          ]}
+                          numberOfLines={1}
+                        >
+                          {conversation.active
+                            ? 'Working on a reply…'
+                            : (conversation.lastMessage ?? 'No messages yet')}
+                        </Text>
+                      </View>
+                      <LucideIcon name="ChevronRight" size={18} color={theme.colors.textMuted} />
+                    </TouchableOpacity>
+                  ))}
+                </View>
+              </View>
+            ))
+          )}
+        </ScrollView>
+      )}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: { flex: 1 },
+  header: {
+    paddingHorizontal: 20,
+    paddingBottom: 8,
+  },
+  title: {
+    fontSize: 30,
+    fontWeight: '700',
+  },
+  sectionTitle: {
+    fontSize: 12,
+    fontWeight: '600',
+    letterSpacing: 0.6,
+    paddingHorizontal: 20,
+    marginTop: 16,
+    marginBottom: 8,
+  },
+  groupTitle: {
+    fontSize: 13,
+    fontWeight: '600',
+    paddingHorizontal: 20,
+    marginTop: 20,
+    marginBottom: 8,
+  },
+  botStrip: {
+    paddingHorizontal: 16,
+    gap: 8,
+  },
+  botChip: {
+    width: 76,
+    alignItems: 'center',
+    gap: 6,
+  },
+  botChipName: {
+    fontSize: 12,
+    fontWeight: '500',
+  },
+  list: {
+    marginHorizontal: 16,
+    borderRadius: 12,
+    overflow: 'hidden',
+  },
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+  },
+  rowText: { flex: 1, gap: 2 },
+  rowTop: {
+    flexDirection: 'row',
+    alignItems: 'baseline',
+    justifyContent: 'space-between',
+    gap: 8,
+  },
+  rowName: {
+    flex: 1,
+    fontSize: 16,
+    fontWeight: '600',
+  },
+  rowTime: { fontSize: 12 },
+  rowPreview: { fontSize: 14 },
+  centered: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 32,
+    gap: 8,
+  },
+  empty: {
+    alignItems: 'center',
+    paddingHorizontal: 32,
+    paddingTop: 40,
+    gap: 8,
+  },
+  emptyTitle: {
+    fontSize: 17,
+    fontWeight: '600',
+  },
+  emptyBody: {
+    fontSize: 14,
+    lineHeight: 20,
+    textAlign: 'center',
+  },
+  retry: {
+    marginTop: 8,
+    height: 40,
+    paddingHorizontal: 20,
+    borderRadius: 10,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+});

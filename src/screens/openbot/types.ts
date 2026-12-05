@@ -1,0 +1,99 @@
+/**
+ * View-model types for the OpenBot screens. They follow the shapes OpenBot's
+ * `/api/delivery` routes return, so the real services can feed these views
+ * without a mapping layer.
+ */
+
+export interface OpenBotBot {
+  id: string;
+  name: string;
+  /** One line on what the Bot is for. */
+  description?: string;
+}
+
+export interface OpenBotConversation {
+  id: string;
+  name: string;
+  agentIds: string[];
+  lastMessage?: string;
+  /** ISO timestamp. */
+  lastMessageAt?: string;
+  /** The Bot is working on a reply right now. */
+  active?: boolean;
+}
+
+/**
+ * Where a sent message is in OpenBot's delivery pipeline. `accepted` means the
+ * Bot's turn is waiting on the person's approval in OpenBot.
+ */
+export type OpenBotMessageState =
+  | 'queued'
+  | 'running'
+  | 'accepted'
+  | 'sent'
+  | 'delivered'
+  | 'failed';
+
+export interface OpenBotMessage {
+  id: string;
+  role: 'user' | 'assistant';
+  content: string;
+  /** ISO timestamp. */
+  createdAt?: string;
+  /** Only set on the person's own messages. */
+  state?: OpenBotMessageState;
+}
+
+export interface OpenBotAccount {
+  name: string;
+  email: string;
+}
+
+export interface GitHubConnection {
+  login: string;
+  avatarUrl?: string;
+}
+
+/** Stable colour for a Bot's avatar, picked from its id. */
+const AVATAR_COLORS = ['#2ec5e8', '#E05D2B', '#2dd4a7', '#f5a623', '#a78bfa', '#f472b6'];
+
+export function botColor(id: string): string {
+  let hash = 0;
+  for (let i = 0; i < id.length; i++) hash = (hash * 31 + id.charCodeAt(i)) | 0;
+  return AVATAR_COLORS[Math.abs(hash) % AVATAR_COLORS.length];
+}
+
+export function relativeTime(iso: string | undefined, now: number = Date.now()): string {
+  if (!iso) return '';
+  const minutes = Math.max(0, Math.round((now - new Date(iso).getTime()) / 60000));
+  if (minutes < 1) return 'now';
+  if (minutes < 60) return `${minutes}m`;
+  const hours = Math.round(minutes / 60);
+  if (hours < 24) return `${hours}h`;
+  const days = Math.round(hours / 24);
+  return days < 7 ? `${days}d` : `${Math.round(days / 7)}w`;
+}
+
+/** Which heading a conversation sits under in the list. */
+export type DayGroup = 'Today' | 'Yesterday' | 'Older';
+
+export function dayGroup(iso: string | undefined, now: number = Date.now()): DayGroup {
+  if (!iso) return 'Older';
+  const startOfToday = new Date(now).setHours(0, 0, 0, 0);
+  const time = new Date(iso).getTime();
+  if (time >= startOfToday) return 'Today';
+  return time >= startOfToday - 86400000 ? 'Yesterday' : 'Older';
+}
+
+export function clockTime(iso: string | undefined): string {
+  if (!iso) return '';
+  return new Date(iso).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+}
+
+/** "12s", then "3m 04s" once past a minute. */
+export function elapsedLabel(sinceIso: string | undefined, now: number = Date.now()): string {
+  if (!sinceIso) return '';
+  const seconds = Math.max(0, Math.floor((now - new Date(sinceIso).getTime()) / 1000));
+  if (seconds < 60) return `${seconds}s`;
+  return `${Math.floor(seconds / 60)}m ${String(seconds % 60).padStart(2, '0')}s`;
+}
