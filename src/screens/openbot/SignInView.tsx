@@ -3,8 +3,8 @@
  * named to the person) is the only way in. GitHub is connected later, from inside the app.
  */
 
-import React from 'react';
-import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import React, { useState } from 'react';
+import { StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '@principal-ade/industry-theme';
 
@@ -15,15 +15,36 @@ interface SignInViewProps {
   onSignIn: () => void;
   /** Defaults to `onSignIn`: one browser flow covers new and returning people. */
   onSignUp?: () => void;
+  /**
+   * Email and password sign-in, for App Store review and demo accounts. The
+   * link is only shown when this is given.
+   */
+  onEmailSignIn?: (email: string, password: string) => void;
   onLearnTrails?: () => void;
   /** The browser sheet is open, or the code is being exchanged. */
   isSigningIn?: boolean;
   error?: string | null;
 }
 
-export function SignInView({ onSignIn, onSignUp, onLearnTrails, isSigningIn, error }: SignInViewProps) {
+export function SignInView({
+  onSignIn,
+  onSignUp,
+  onEmailSignIn,
+  onLearnTrails,
+  isSigningIn,
+  error,
+}: SignInViewProps) {
   const { theme } = useTheme();
   const insets = useSafeAreaInsets();
+  const [emailMode, setEmailMode] = useState(false);
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const canSubmit = email.trim().length > 0 && password.length > 0 && !isSigningIn;
+  const input = {
+    color: theme.colors.text,
+    borderColor: theme.colors.border,
+    backgroundColor: theme.colors.backgroundSecondary,
+  };
 
   return (
     <View
@@ -57,35 +78,105 @@ export function SignInView({ onSignIn, onSignUp, onLearnTrails, isSigningIn, err
           <Text style={[styles.error, { color: theme.colors.error }]}>{error}</Text>
         ) : null}
 
-        <TouchableOpacity
-          style={[
-            styles.primaryButton,
-            { backgroundColor: theme.colors.primary, opacity: isSigningIn ? 0.6 : 1 },
-          ]}
-          onPress={onSignIn}
-          disabled={isSigningIn}
-        >
-          {isSigningIn ? (
-            <LoadingSpinner size="small" color={theme.colors.background} />
-          ) : (
-            <Text style={[styles.primaryButtonText, { color: theme.colors.background }]}>
-              Sign in
+        {emailMode && onEmailSignIn ? (
+          <>
+            <TextInput
+              style={[styles.textInput, input]}
+              placeholder="Email"
+              placeholderTextColor={theme.colors.textMuted}
+              value={email}
+              onChangeText={setEmail}
+              autoCapitalize="none"
+              autoCorrect={false}
+              keyboardType="email-address"
+              textContentType="username"
+              editable={!isSigningIn}
+            />
+            <TextInput
+              style={[styles.textInput, input]}
+              placeholder="Password"
+              placeholderTextColor={theme.colors.textMuted}
+              value={password}
+              onChangeText={setPassword}
+              secureTextEntry
+              autoCapitalize="none"
+              autoCorrect={false}
+              textContentType="password"
+              editable={!isSigningIn}
+              onSubmitEditing={() => canSubmit && onEmailSignIn(email.trim(), password)}
+            />
+            <TouchableOpacity
+              style={[
+                styles.primaryButton,
+                { backgroundColor: theme.colors.primary, opacity: canSubmit ? 1 : 0.5 },
+              ]}
+              onPress={() => onEmailSignIn(email.trim(), password)}
+              disabled={!canSubmit}
+            >
+              {isSigningIn ? (
+                <LoadingSpinner size="small" color={theme.colors.background} />
+              ) : (
+                <Text style={[styles.primaryButtonText, { color: theme.colors.background }]}>
+                  Sign in
+                </Text>
+              )}
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={styles.linkButton}
+              onPress={() => {
+                setEmailMode(false);
+                setPassword('');
+              }}
+              disabled={isSigningIn}
+            >
+              <Text style={[styles.signUpText, { color: theme.colors.textSecondary }]}>Back</Text>
+            </TouchableOpacity>
+          </>
+        ) : (
+          <>
+            <TouchableOpacity
+              style={[
+                styles.primaryButton,
+                { backgroundColor: theme.colors.primary, opacity: isSigningIn ? 0.6 : 1 },
+              ]}
+              onPress={onSignIn}
+              disabled={isSigningIn}
+            >
+              {isSigningIn ? (
+                <LoadingSpinner size="small" color={theme.colors.background} />
+              ) : (
+                <Text style={[styles.primaryButtonText, { color: theme.colors.background }]}>
+                  Sign in
+                </Text>
+              )}
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={styles.linkButton}
+              onPress={onSignUp ?? onSignIn}
+              disabled={isSigningIn}
+            >
+              <Text style={[styles.signUpText, { color: theme.colors.text }]}>Sign up</Text>
+            </TouchableOpacity>
+
+            <Text style={[styles.hint, { color: theme.colors.textMuted }]}>
+              You choose which Bots this app can talk to. GitHub is optional and
+              can be connected later.
             </Text>
-          )}
-        </TouchableOpacity>
 
-        <TouchableOpacity
-          style={styles.linkButton}
-          onPress={onSignUp ?? onSignIn}
-          disabled={isSigningIn}
-        >
-          <Text style={[styles.signUpText, { color: theme.colors.text }]}>Sign up</Text>
-        </TouchableOpacity>
-
-        <Text style={[styles.hint, { color: theme.colors.textMuted }]}>
-          You choose which Bots this app can talk to. GitHub is optional and
-          can be connected later.
-        </Text>
+            {onEmailSignIn ? (
+              <TouchableOpacity
+                style={styles.linkButton}
+                onPress={() => setEmailMode(true)}
+                disabled={isSigningIn}
+              >
+                <Text style={[styles.emailLink, { color: theme.colors.textSecondary }]}>
+                  Sign in with email
+                </Text>
+              </TouchableOpacity>
+            ) : null}
+          </>
+        )}
 
         {onLearnTrails ? (
           <>
@@ -159,6 +250,18 @@ const styles = StyleSheet.create({
   signUpText: {
     fontSize: 16,
     fontWeight: '500',
+  },
+  emailLink: {
+    fontSize: 14,
+    fontWeight: '500',
+  },
+  textInput: {
+    height: 48,
+    borderWidth: 1,
+    borderRadius: 10,
+    paddingHorizontal: 14,
+    fontSize: 16,
+    marginBottom: 4,
   },
   learnText: {
     fontSize: 16,

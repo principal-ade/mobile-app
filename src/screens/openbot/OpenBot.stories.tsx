@@ -250,7 +250,7 @@ function Prototype() {
   if (!signedIn) {
     return (
       <Phone>
-        <SignInView onSignIn={signIn} onLearnTrails={noop} />
+        <SignInView onSignIn={signIn} onEmailSignIn={signIn} onLearnTrails={noop} />
       </Phone>
     );
   }
@@ -323,7 +323,7 @@ export const ClickThrough: Story = { render: () => <Prototype /> };
 export const SignIn: Story = {
   render: () => (
     <Phone>
-      <SignInView onSignIn={noop} onLearnTrails={noop} />
+      <SignInView onSignIn={noop} onEmailSignIn={noop} onLearnTrails={noop} />
     </Phone>
   ),
 };
