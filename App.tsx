@@ -6,6 +6,7 @@ import { AuthProvider } from './src/context/AuthContext';
 import { CollectionsProvider } from './src/context/CollectionsContext';
 import { RecentTrailsViewProvider } from './src/context/RecentTrailsViewContext';
 import { MultiAccountProvider, useMultiAccount } from './src/context/MultiAccountContext';
+import { OpenBotProvider } from './src/context/OpenBotContext';
 import { ErrorBoundary } from './src/components/ErrorBoundary';
 import type { PropsWithChildren } from 'react';
 import type { GitHubUser } from './src/types/github';
@@ -57,11 +58,13 @@ export default function App() {
   return (
     <ErrorBoundary>
       <ThemeProvider theme={iceTangerineDarkTheme}>
-        <MultiAccountProvider>
-          <MultiAccountAwareProviders>
-            <AppNavigator />
-          </MultiAccountAwareProviders>
-        </MultiAccountProvider>
+        <OpenBotProvider>
+          <MultiAccountProvider>
+            <MultiAccountAwareProviders>
+              <AppNavigator />
+            </MultiAccountAwareProviders>
+          </MultiAccountProvider>
+        </OpenBotProvider>
         <StatusBar style="light" />
       </ThemeProvider>
     </ErrorBoundary>

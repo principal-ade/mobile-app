@@ -283,6 +283,8 @@ export type AboutStackParamList = {
 };
 
 export type MainTabParamList = {
+  // Sign-in-first mode only. The thread is on the root stack so it covers the tab bar.
+  Chat: undefined;
   Trails: NavigatorScreenParams<TrailsStackParamList>;
   Recent: NavigatorScreenParams<RecentStackParamList>;
   Paste: NavigatorScreenParams<PasteStackParamList>;
@@ -300,6 +302,14 @@ export type RootStackParamList = {
   // account. The app is built around the signed-in experience; these are
   // the only screens an unauthenticated user can reach.
   Welcome: undefined;
+  // One conversation with a Bot. Without `conversationId` the conversation is
+  // created by the first message.
+  ChatThread: {
+    agentId: string;
+    botName: string;
+    botDescription?: string;
+    conversationId?: string;
+  };
   LearnTrails: undefined;
   SampleTrail: undefined;
   MakeTrail: undefined;

@@ -57,6 +57,9 @@ async function deleteItem(key: string): Promise<void> {
   }
 }
 
+// Shared by other stores that keep their own keys (see openBotStorage.ts).
+export { setItem as setSecureItem, getItem as getSecureItem, deleteItem as deleteSecureItem };
+
 // Legacy token management (used only for migration)
 export async function getTokens(): Promise<AuthTokens | null> {
   const [githubAccessToken, workosAccessToken, refreshToken] = await Promise.all([

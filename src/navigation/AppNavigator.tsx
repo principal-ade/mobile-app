@@ -37,6 +37,17 @@ import { SampleTrailScreen } from '../screens/auth/SampleTrailScreen';
 import { MakeTrailScreen } from '../screens/auth/MakeTrailScreen';
 import { useTheme } from '@principal-ade/industry-theme';
 import { useAuth } from '../hooks/useAuth';
+import { useOpenBot } from '../context/OpenBotContext';
+import { signInFirst } from '../utils/config';
+import {
+  AccountScreen,
+  BookmarksGateScreen,
+  ChatListScreen,
+  ChatThreadScreen,
+  InboxGateScreen,
+  RecentGateScreen,
+  SignInScreen,
+} from '../screens/openbot/screens';
 import { useMultiAccount } from '../context/MultiAccountContext';
 import { LucideIcon } from '../components/LucideIcon';
 import { LoadingSpinner } from '../components/LoadingSpinner';
@@ -447,6 +458,9 @@ function MainTabs() {
   const insets = useSafeAreaInsets();
   const { isAuthenticated, user } = useAuth();
   const [recentViewChooserVisible, setRecentViewChooserVisible] = useState(false);
+  // In sign-in-first mode the trail tabs need GitHub connected. Until then
+  // each shows what connecting unlocks instead of its own screens.
+  const gated = signInFirst && !isAuthenticated;
 
   return (
     <>
@@ -469,9 +483,19 @@ function MainTabs() {
         },
       }}
     >
+      {signInFirst ? (
+        <Tab.Screen
+          name="Chat"
+          component={ChatListScreen}
+          options={{
+            tabBarLabel: 'Chat',
+            tabBarIcon: ({ color }) => <LucideIcon name="MessageCircle" size={24} color={color} />,
+          }}
+        />
+      ) : null}
       <Tab.Screen
         name="Trails"
-        component={TrailsStackNavigator}
+        component={gated ? InboxGateScreen : TrailsStackNavigator}
         options={{
           tabBarLabel: 'Inbox',
           tabBarIcon: ({ color }) => <LucideIcon name="Inbox" size={24} color={color} />,
@@ -479,7 +503,7 @@ function MainTabs() {
       />
       <Tab.Screen
         name="Bookmarks"
-        component={BookmarksStackNavigator}
+        component={gated ? BookmarksGateScreen : BookmarksStackNavigator}
         options={{
           tabBarIcon: ({ color }) => <LucideIcon name="Bookmark" size={24} color={color} />,
         }}
@@ -555,7 +579,7 @@ function MainTabs() {
       />
       <Tab.Screen
         name="Recent"
-        component={RecentStackNavigator}
+        component={gated ? RecentGateScreen : RecentStackNavigator}
         options={{
           tabBarLabel: 'Recent',
           tabBarIcon: ({ color }) => <LucideIcon name="Clock" size={24} color={color} />,
@@ -567,19 +591,20 @@ function MainTabs() {
       />
       <Tab.Screen
         name="About"
-        component={AboutStackNavigator}
+        component={signInFirst ? AccountScreen : AboutStackNavigator}
         options={{
-          tabBarLabel: isAuthenticated && user ? 'You' : 'About',
+          tabBarLabel: signInFirst || (isAuthenticated && user) ? 'You' : 'About',
           tabBarIcon: ({ color }) =>
             isAuthenticated && user ? (
               <UserAvatarIcon avatarUrl={user.avatar_url} color={color} />
             ) : (
-              <LucideIcon name="Info" size={24} color={color} />
+              <LucideIcon name={signInFirst ? 'User' : 'Info'} size={24} color={color} />
             ),
         }}
         listeners={({ navigation }) => ({
           tabPress: (e) => {
-            if (!isAuthenticated || !user) return;
+            // The double-tap shortcut opens a profile screen the account view doesn't have.
+            if (signInFirst || !isAuthenticated || !user) return;
 
             const now = Date.now();
             const timeSinceLastTap = now - lastAboutTabTap;
@@ -615,8 +640,9 @@ export default function AppNavigator() {
   const { theme } = useTheme();
   const { isLoading, pendingVerification, isAuthenticated } = useAuth();
   const { activeAccountId } = useMultiAccount();
+  const openBot = useOpenBot();
 
-  if (isLoading) {
+  if (isLoading || (signInFirst && !openBot.isReady)) {
     return (
       <View style={[styles.loadingContainer, { backgroundColor: theme.colors.background }]}>
         <LoadingSpinner size="large" color={theme.colors.primary} />
@@ -626,7 +652,11 @@ export default function AppNavigator() {
 
   // A logged-out user can only reach the Welcome stack; deep links into the
   // tab screens don't apply until they sign in, so linking is disabled here.
-  const loggedOut = !pendingVerification && !isAuthenticated;
+  // In sign-in-first mode the app sign-in is OpenBot's, and GitHub is an
+  // optional connection made from inside the app.
+  const loggedOut = signInFirst
+    ? !pendingVerification && !openBot.isSignedIn
+    : !pendingVerification && !isAuthenticated;
 
   return (
     <NavigationContainer
@@ -665,7 +695,7 @@ export default function AppNavigator() {
           <>
             <RootStack.Screen
               name="Welcome"
-              component={WelcomeScreen}
+              component={signInFirst ? SignInScreen : WelcomeScreen}
               options={{ headerShown: false }}
             />
             <RootStack.Screen
@@ -733,6 +763,13 @@ export default function AppNavigator() {
               component={MainTabs}
               options={{ headerShown: false }}
             />
+            {signInFirst ? (
+              <RootStack.Screen
+                name="ChatThread"
+                component={ChatThreadScreen}
+                options={{ headerShown: false }}
+              />
+            ) : null}
             <RootStack.Screen
               name="EmailVerification"
               component={EmailVerificationScreen}

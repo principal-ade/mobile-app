@@ -1,4 +1,5 @@
 import Constants from 'expo-constants';
+import { Platform } from 'react-native';
 
 interface AuthConfig {
   authServerUrl: string;
@@ -13,6 +14,8 @@ const extra = (Constants.expoConfig?.extra ?? {}) as Partial<{
   authServerUrl: string;
   apiBaseUrl: string;
   webBaseUrl: string;
+  openBotUrl: string;
+  signInFirst: boolean;
 }>;
 
 const scheme = Constants.expoConfig?.scheme ?? 'principal-ai';
@@ -43,3 +46,26 @@ export function isAuthConfigValid(): boolean {
 export function getAuthCallbackUrl(): string {
   return `${authConfig.appScheme}://auth/callback`;
 }
+
+// OpenBot is where people sign in and where their Bots live. Its name is
+// internal: nothing the person sees should say "OpenBot".
+// Override via app.json extra.openBotUrl.
+const appId =
+  Platform.OS === 'android'
+    ? Constants.expoConfig?.android?.package
+    : Constants.expoConfig?.ios?.bundleIdentifier;
+
+export const openBotConfig = {
+  baseUrl: (extra.openBotUrl ?? 'https://openbot.dev-feed.workers.dev').replace(/\/+$/, ''),
+  // OpenBot only sends an installed app back through a reversed-domain scheme
+  // (RFC 8252), so this uses the app id rather than the `principal-ai` scheme.
+  redirectUri: `${appId ?? 'com.noetic-labs.principal-ai-mobile'}:/oauth/callback`,
+  clientName: 'Principal AI',
+};
+
+/**
+ * Sign-in-first mode: signing in through OpenBot is required and GitHub
+ * becomes an optional connection that unlocks the trail tabs. Off until the
+ * OpenBot deployment supports the app; turn on with app.json extra.signInFirst.
+ */
+export const signInFirst: boolean = extra.signInFirst === true;

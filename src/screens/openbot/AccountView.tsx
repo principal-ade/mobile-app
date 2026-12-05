@@ -13,7 +13,8 @@ import type { LucideIconName } from '../../components/LucideIcon';
 import type { GitHubConnection, OpenBotAccount } from './types';
 
 interface AccountViewProps {
-  account: OpenBotAccount;
+  /** Who is signed in, where that is known. OpenBot does not tell a signed-in app yet. */
+  account?: OpenBotAccount;
   /** How many Bots this app was granted at sign-in. */
   botCount: number;
   github: GitHubConnection | null;
@@ -90,19 +91,21 @@ export function AccountView({
     >
       <Text style={[styles.title, { color: theme.colors.text }]}>You</Text>
 
-      <View style={styles.identity}>
-        <View style={[styles.avatar, { backgroundColor: theme.colors.surface }]}>
-          <Text style={[styles.avatarText, { color: theme.colors.text }]}>
-            {account.name.charAt(0).toUpperCase()}
-          </Text>
+      {account ? (
+        <View style={styles.identity}>
+          <View style={[styles.avatar, { backgroundColor: theme.colors.surface }]}>
+            <Text style={[styles.avatarText, { color: theme.colors.text }]}>
+              {account.name.charAt(0).toUpperCase()}
+            </Text>
+          </View>
+          <View>
+            <Text style={[styles.name, { color: theme.colors.text }]}>{account.name}</Text>
+            <Text style={[styles.email, { color: theme.colors.textSecondary }]}>
+              {account.email}
+            </Text>
+          </View>
         </View>
-        <View>
-          <Text style={[styles.name, { color: theme.colors.text }]}>{account.name}</Text>
-          <Text style={[styles.email, { color: theme.colors.textSecondary }]}>
-            {account.email}
-          </Text>
-        </View>
-      </View>
+      ) : null}
 
       <Text style={[styles.sectionTitle, { color: theme.colors.textSecondary }]}>
         CONNECTIONS
