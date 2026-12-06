@@ -403,7 +403,7 @@ export const S03Conversation: Story = {
   render: () => (
     <Shot
       caption="Codebase comprehension in the palm of your hand"
-      detail="Ask the Bot that knows the code"
+      detail="Ask how it works, get a straight answer"
     >
       <ChatView bot={BOTS[0]} messages={THREAD} onSend={noop} onBack={noop} />
     </Shot>
