@@ -34,14 +34,18 @@ const BOTS: OpenBotBot[] = [
   {
     id: "bot-atlas",
     name: "Atlas",
-    description: "Knows the codebase inside out",
+    description: "Expert on the mobile app",
   },
   {
     id: "bot-relay",
     name: "Relay",
-    description: "Release notes and deploy status",
+    description: "Expert on the payments API",
   },
-  { id: "bot-scout", name: "Scout", description: "Triage for incoming issues" },
+  {
+    id: "bot-scout",
+    name: "Scout",
+    description: "Expert on the design system",
+  },
 ];
 
 const CONVERSATIONS: OpenBotConversation[] = [
@@ -58,7 +62,7 @@ const CONVERSATIONS: OpenBotConversation[] = [
     name: "Relay",
     agentIds: ["bot-relay"],
     lastMessage:
-      "Version 2.4 went out at 9:12. Two fixes and the new export flow.",
+      "Refunds go through PaymentsService.refund, then into the ledger.",
     lastMessageAt: ago(38),
   },
   {
@@ -66,7 +70,7 @@ const CONVERSATIONS: OpenBotConversation[] = [
     name: "Scout",
     agentIds: ["bot-scout"],
     lastMessage:
-      "Three new issues since yesterday, one looks like a duplicate.",
+      "Button and Chip share one press style. Card has its own.",
     lastMessageAt: ago(60 * 26),
   },
 ];
@@ -195,7 +199,7 @@ const WORKING: OpenBotMessage[] = [
   {
     id: "w1",
     role: "user",
-    content: "What shipped in 2.4?",
+    content: "Where are refunds recorded?",
     createdAt: ago(7),
     state: "delivered",
   },
@@ -204,17 +208,16 @@ const WORKING: OpenBotMessage[] = [
     role: "assistant",
     createdAt: ago(6),
     content: [
-      "Version 2.4 went out at 9:12 this morning:",
+      "Two steps, in this order:",
       "",
-      "- The new export flow",
-      "- A fix for the stuck sync spinner",
-      "- A fix for duplicate notifications",
+      "- `PaymentsService.refund` asks the processor",
+      "- `Ledger.record` writes the entry",
     ].join("\n"),
   },
   {
     id: "w3",
     role: "user",
-    content: "Can you also summarise what changed this week?",
+    content: "What happens if the ledger write fails?",
     createdAt: ago(0.3),
     state: "running",
   },
@@ -362,8 +365,8 @@ export const S01Bots: Story = {
   name: "01 Bots",
   render: () => (
     <Shot
-      caption="Every Bot, a tap away"
-      detail="Pick up any conversation where you left it"
+      caption="An expert for every codebase"
+      detail="Each Bot knows one inside out"
       tab="Chat"
     >
       <ConversationsView
@@ -381,7 +384,7 @@ export const S02Model: Story = {
   render: () => (
     <Shot
       caption="See how the code fits together"
-      detail="Your Bot draws it and walks you through"
+      detail="Your expert draws it and walks you through"
       phone={{ width: 360, height: 720 }}
     >
       <ChatView
@@ -400,7 +403,7 @@ export const S03Conversation: Story = {
   render: () => (
     <Shot
       caption="Codebase comprehension in the palm of your hand"
-      detail="Ask how the code works"
+      detail="Ask the Bot that knows the code"
     >
       <ChatView bot={BOTS[0]} messages={THREAD} onSend={noop} onBack={noop} />
     </Shot>
@@ -411,8 +414,8 @@ export const S04Working: Story = {
   name: "04 Working",
   render: () => (
     <Shot
-      caption="See your Bot at work"
-      detail="A face that shows when it is thinking"
+      caption="See your expert at work"
+      detail="Your Bot checks before it replies"
     >
       <ChatView bot={BOTS[1]} messages={WORKING} onSend={noop} onBack={noop} />
     </Shot>
@@ -424,7 +427,7 @@ export const S05NewChat: Story = {
   render: () => (
     <Shot
       caption="Start with a question"
-      detail="Each Bot knows its own corner of the work"
+      detail="Pick the expert for that codebase"
     >
       <ChatView bot={BOTS[1]} messages={[]} onSend={noop} onBack={noop} />
     </Shot>
@@ -435,8 +438,8 @@ export const S06You: Story = {
   name: "06 You",
   render: () => (
     <Shot
-      caption="Your team of Bots"
-      detail="All the Bots you have brought along"
+      caption="Your team of experts"
+      detail="Every Bot you have brought along"
       tab="You"
       phone={{ width: 372, height: 698 }}
     >
