@@ -25,6 +25,24 @@ interface ConversationsViewProps {
   onRetry?: () => void;
 }
 
+/** A Bot dozes off once its conversation has been quiet this long. */
+const ASLEEP_AFTER_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * The face a Bot wears in the list, from its latest conversation: thinking
+ * while it works on a reply, asleep when nothing has happened for a day,
+ * otherwise awake and blinking. A Bot never talked to is awake.
+ */
+function faceFor(conversation: OpenBotConversation | undefined): {
+  expression: 'thinking' | 'sleeping' | 'neutral';
+  animated: boolean;
+} {
+  if (conversation?.active) return { expression: 'thinking', animated: true };
+  const last = conversation?.lastMessageAt ? new Date(conversation.lastMessageAt).getTime() : NaN;
+  if (Date.now() - last > ASLEEP_AFTER_MS) return { expression: 'sleeping', animated: false };
+  return { expression: 'neutral', animated: true };
+}
+
 export function ConversationsView({
   bots,
   conversations,
@@ -88,7 +106,12 @@ export function ConversationsView({
                     style={styles.botChip}
                     onPress={() => onStartChat(bot)}
                   >
-                    <BotAvatar id={bot.id} name={bot.name} size={56} animated />
+                    <BotAvatar
+                      id={bot.id}
+                      name={bot.name}
+                      size={56}
+                      {...faceFor(conversations.find((item) => item.agentIds.includes(bot.id)))}
+                    />
                     <Text
                       style={[styles.botChipName, { color: theme.colors.text }]}
                       numberOfLines={1}
@@ -141,8 +164,7 @@ export function ConversationsView({
                       <BotAvatar
                         id={conversation.agentIds[0] ?? conversation.id}
                         name={botName(conversation)}
-                        expression={conversation.active ? 'thinking' : 'neutral'}
-                        animated={conversation.active}
+                        {...faceFor(conversation)}
                         onCard
                       />
                       <View style={styles.rowText}>

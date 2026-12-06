@@ -29,7 +29,6 @@ import { LoadingSpinner } from '../../components/LoadingSpinner';
 import { LucideIcon } from '../../components/LucideIcon';
 import { BotAvatar } from './BotAvatar';
 import { BotMarkdown } from './BotMarkdown';
-import { TypingDots } from './TypingDots';
 import { clockTime, elapsedLabel } from './types';
 import type { OpenBotBot, OpenBotMessage } from './types';
 
@@ -47,6 +46,9 @@ interface ChatViewProps {
   onReviewApproval?: () => void;
   onBack?: () => void;
 }
+
+/** How long the Bot's face talks after a reply lands. */
+const SPEAKING_MS = 2600;
 
 /** Re-renders once a second while `active`, for the working timer. */
 function useNow(active: boolean): number {
@@ -83,6 +85,19 @@ export function ChatView({
   const needsApproval = lastMine?.state === 'accepted';
   const now = useNow(working);
   const canSend = draft.trim().length > 0 && !working;
+
+  // When a reply lands, the Bot's face talks for a moment.
+  const [speaking, setSpeaking] = useState(false);
+  const wasWorking = useRef(false);
+  const replied = last?.role === 'assistant';
+  useEffect(() => {
+    const justReplied = wasWorking.current && !working && replied;
+    wasWorking.current = working;
+    if (!justReplied) return;
+    setSpeaking(true);
+    const timer = setTimeout(() => setSpeaking(false), SPEAKING_MS);
+    return () => clearTimeout(timer);
+  }, [working, replied]);
 
   const send = () => {
     if (!canSend) return;
@@ -138,12 +153,14 @@ export function ChatView({
           name={bot.name}
           size={38}
           animated
-          // The face follows the turn: thinking while it works, startled when it needs a
-          // decision, glum when a message didn't get through.
+          // The face follows the turn: thinking while it works, talking as the reply
+          // lands, startled when it needs a decision, glum when a message didn't get through.
           expression={
             working
               ? 'thinking'
-              : needsApproval
+              : speaking
+                ? 'talking'
+                : needsApproval
                 ? 'surprised'
                 : lastMine?.state === 'failed'
                   ? 'sad'
@@ -269,7 +286,7 @@ export function ChatView({
         <View style={styles.floating} pointerEvents="box-none">
           {working ? (
             <View style={[styles.pill, glass]}>
-              <TypingDots color={theme.colors.accent} />
+              <BotAvatar id={bot.id} size={22} expression="thinking" animated onCard />
               <Text style={[styles.pillText, { color: theme.colors.text }]}>
                 {lastMine?.state === 'queued' ? 'Sending' : 'Working'}
               </Text>

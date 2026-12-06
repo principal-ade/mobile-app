@@ -8,7 +8,7 @@ import { StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-nativ
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '@principal-ade/industry-theme';
 
-import { FileCityLogo } from '../../components/FileCityLogo';
+import { FileCityLogoWake } from '../../components/FileCityLogoWake';
 import { LoadingSpinner } from '../../components/LoadingSpinner';
 
 interface SignInViewProps {
@@ -61,10 +61,9 @@ export function SignInView({
       ]}
     >
       <View style={styles.hero}>
-        <FileCityLogo
+        <FileCityLogoWake
           width={120}
           height={120}
-          mark="P"
           primary={theme.colors.primary}
           accent={theme.colors.accent}
         />
