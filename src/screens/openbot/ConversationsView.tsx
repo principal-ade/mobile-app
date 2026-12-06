@@ -27,19 +27,23 @@ interface ConversationsViewProps {
 
 /** A Bot dozes off once its conversation has been quiet this long. */
 const ASLEEP_AFTER_MS = 24 * 60 * 60 * 1000;
+/** A Bot looks pleased for this long after its conversation last moved. */
+const FRESH_FOR_MS = 15 * 60 * 1000;
 
 /**
  * The face a Bot wears in the list, from its latest conversation: thinking
- * while it works on a reply, asleep when nothing has happened for a day,
- * otherwise awake and blinking. A Bot never talked to is awake.
+ * while it works on a reply, pleased just after a conversation has moved,
+ * asleep when nothing has happened for a day, otherwise awake and blinking. A Bot never talked to is awake.
  */
 function faceFor(conversation: OpenBotConversation | undefined): {
-  expression: 'thinking' | 'sleeping' | 'neutral';
+  expression: 'thinking' | 'happy' | 'sleeping' | 'neutral';
   animated: boolean;
 } {
   if (conversation?.working) return { expression: 'thinking', animated: true };
   const last = conversation?.lastMessageAt ? new Date(conversation.lastMessageAt).getTime() : NaN;
-  if (Date.now() - last > ASLEEP_AFTER_MS) return { expression: 'sleeping', animated: false };
+  const quietFor = Date.now() - last;
+  if (quietFor > ASLEEP_AFTER_MS) return { expression: 'sleeping', animated: false };
+  if (quietFor < FRESH_FOR_MS) return { expression: 'happy', animated: true };
   return { expression: 'neutral', animated: true };
 }
 
