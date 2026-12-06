@@ -126,3 +126,91 @@ export function useAgentWalkthrough() {
 
   return { state, handleToolCall, goTo, reset };
 }
+
+export const WALKTHROUGH_TOOLS = [
+  "open_subsystem_model",
+  "subsystem_model_guided_walkthrough",
+  "subsystem_model_walkthrough_steps",
+] as const;
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function parseGuideStep(value: unknown): GuideStep | null {
+  if (!isRecord(value)) return null;
+  const { id, title, trailId, stepIndex, body, guidance } = value;
+  if (
+    typeof id !== "string" ||
+    typeof title !== "string" ||
+    typeof trailId !== "string"
+  ) {
+    return null;
+  }
+  return {
+    id,
+    title,
+    trailId,
+    body: typeof body === "string" ? body : "",
+    ...(typeof stepIndex === "number" &&
+    Number.isInteger(stepIndex) &&
+    stepIndex >= 0
+      ? { stepIndex }
+      : {}),
+    ...(typeof guidance === "string" && guidance ? { guidance } : {}),
+  };
+}
+
+/**
+ * Reads a tool call as it arrives from a Bot: a name, and arguments that are
+ * either an object or JSON text. Returns null for any other tool, and for
+ * arguments that do not fit, so a malformed call is ignored rather than drawn.
+ */
+export function parseWalkthroughToolCall(
+  name: string,
+  args: unknown,
+): WalkthroughToolCall | null {
+  let input = args;
+  if (typeof input === "string") {
+    try {
+      input = input.trim() ? JSON.parse(input) : {};
+    } catch {
+      return null;
+    }
+  }
+  const fields = isRecord(input) ? input : {};
+  switch (name) {
+    case "open_subsystem_model":
+      return {
+        tool: name,
+        args:
+          typeof fields.modelId === "string" ? { modelId: fields.modelId } : {},
+      };
+    case "subsystem_model_guided_walkthrough": {
+      if (!Array.isArray(fields.steps)) return null;
+      const steps = fields.steps
+        .map(parseGuideStep)
+        .filter((step) => step !== null);
+      if (steps.length === 0) return null;
+      return {
+        tool: name,
+        args: {
+          question: typeof fields.question === "string" ? fields.question : "",
+          steps,
+        },
+      };
+    }
+    case "subsystem_model_walkthrough_steps": {
+      if (!Array.isArray(fields.stepIds)) return null;
+      const stepIds = fields.stepIds.filter((id) => typeof id === "string");
+      if (stepIds.length === 0) return null;
+      const pauseMs =
+        typeof fields.pauseMs === "number" && Number.isFinite(fields.pauseMs)
+          ? Math.min(10_000, Math.max(0, fields.pauseMs))
+          : 1800;
+      return { tool: name, args: { pauseMs, stepIds } };
+    }
+    default:
+      return null;
+  }
+}
