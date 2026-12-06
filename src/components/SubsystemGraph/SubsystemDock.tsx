@@ -8,8 +8,15 @@
  * have the whole screen back.
  */
 
-import React from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import React, { useEffect, useRef } from "react";
+import {
+  Animated,
+  Easing,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
 import { useTheme } from "@principal-ade/industry-theme";
 
 import type { GuideStep } from "./agentWalkthrough";
@@ -30,6 +37,9 @@ interface SubsystemDockProps {
   /** Height of the graph while open. */
   graphHeight?: number;
 }
+
+/** Height of the dock when folded to one row. */
+const FOLDED_HEIGHT = 46;
 
 export function SubsystemDock({
   graph,
@@ -67,102 +77,135 @@ export function SubsystemDock({
   };
   const chip = { backgroundColor: surface, borderColor: theme.colors.border };
 
-  if (collapsed) {
-    return (
-      <Pressable
-        onPress={onToggleCollapsed}
-        accessibilityRole="button"
-        accessibilityLabel="Show the model"
-        style={[styles.folded, chip]}
-      >
-        <Text
-          style={[styles.foldedText, { color: theme.colors.text }]}
-          numberOfLines={1}
-        >
-          {title}
-          {step ? <Text style={{ color: muted }}> · {step.title}</Text> : null}
-        </Text>
-        <Text style={[styles.foldedAction, { color: theme.colors.accent }]}>
-          Show
-        </Text>
-      </Pressable>
-    );
-  }
+  // One value drives the whole dock: its height. It grows from nothing when the
+  // model first appears, and moves between the folded row and the open graph.
+  // The graph keeps its full size underneath and is revealed, so it does not
+  // re-frame itself on every frame of the change.
+  const target = collapsed ? FOLDED_HEIGHT : graphHeight;
+  const height = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    Animated.timing(height, {
+      toValue: target,
+      duration: 320,
+      easing: Easing.out(Easing.cubic),
+      useNativeDriver: false,
+    }).start();
+  }, [height, target]);
+  const graphOpacity = height.interpolate({
+    inputRange: [FOLDED_HEIGHT, FOLDED_HEIGHT + 90],
+    outputRange: [0, 1],
+    extrapolate: "clamp",
+  });
+  const foldedOpacity = height.interpolate({
+    inputRange: [FOLDED_HEIGHT, FOLDED_HEIGHT + 50],
+    outputRange: [1, 0],
+    extrapolate: "clamp",
+  });
 
   return (
-    <View
+    <Animated.View
       style={{
-        height: graphHeight,
+        height,
+        overflow: "hidden",
         borderBottomWidth: 1,
         borderBottomColor: theme.colors.border,
       }}
     >
-      <SubsystemGraphView
-        graph={graph}
-        controls={false}
-        insetTop={36}
-        insetBottom={steps.length > 1 ? 52 : 0}
-        focus={
-          step ? { trailId: step.trailId, stepIndex: step.stepIndex } : null
-        }
-      />
+      <Animated.View
+        pointerEvents={collapsed ? "none" : "auto"}
+        style={{ height: graphHeight, opacity: graphOpacity }}
+      >
+        <SubsystemGraphView
+          graph={graph}
+          controls={false}
+          insetTop={36}
+          insetBottom={steps.length > 1 ? 52 : 0}
+          focus={
+            step ? { trailId: step.trailId, stepIndex: step.stepIndex } : null
+          }
+        />
 
-      <View style={styles.top} pointerEvents="box-none">
-        {following ? (
-          <View style={[styles.pill, chip]}>
-            <View
-              style={[styles.dot, { backgroundColor: theme.colors.primary }]}
-            />
+        <View style={styles.top} pointerEvents="box-none">
+          {following ? (
+            <View style={[styles.pill, chip]}>
+              <View
+                style={[styles.dot, { backgroundColor: theme.colors.primary }]}
+              />
+              <Text style={[styles.pillText, { color: theme.colors.text }]}>
+                Your Bot is showing you
+              </Text>
+            </View>
+          ) : (
+            <View />
+          )}
+          <Pressable
+            onPress={onToggleCollapsed}
+            accessibilityRole="button"
+            accessibilityLabel="Hide the model"
+            hitSlop={8}
+            style={[styles.pill, chip]}
+          >
             <Text style={[styles.pillText, { color: theme.colors.text }]}>
-              Your Bot is showing you
+              Hide
             </Text>
+          </Pressable>
+        </View>
+
+        {step && steps.length > 1 ? (
+          <View style={styles.bottom} pointerEvents="box-none">
+            <View style={[styles.stepper, chip]}>
+              {arrow(-1, "‹", "Previous step")}
+              <View style={styles.stepperMiddle}>
+                <Text
+                  style={[styles.stepTitle, { color: theme.colors.text }]}
+                  numberOfLines={1}
+                >
+                  {step.title}
+                </Text>
+                <View style={styles.pips}>
+                  {steps.map((each, index) => (
+                    <View
+                      key={each.id}
+                      style={[
+                        styles.pip,
+                        index === activeIndex
+                          ? { width: 16, backgroundColor: theme.colors.primary }
+                          : { width: 6, backgroundColor: muted, opacity: 0.45 },
+                      ]}
+                    />
+                  ))}
+                </View>
+              </View>
+              {arrow(1, "›", "Next step")}
+            </View>
           </View>
-        ) : (
-          <View />
-        )}
+        ) : null}
+      </Animated.View>
+      <Animated.View
+        pointerEvents={collapsed ? "auto" : "none"}
+        style={[styles.foldedLayer, { opacity: foldedOpacity }]}
+      >
         <Pressable
           onPress={onToggleCollapsed}
           accessibilityRole="button"
-          accessibilityLabel="Hide the model"
-          hitSlop={8}
-          style={[styles.pill, chip]}
+          accessibilityLabel="Show the model"
+          style={[styles.folded, { backgroundColor: surface }]}
         >
-          <Text style={[styles.pillText, { color: theme.colors.text }]}>
-            Hide
+          <Text
+            style={[styles.foldedText, { color: theme.colors.text }]}
+            numberOfLines={1}
+          >
+            {title}
+            {step ? (
+              <Text style={{ color: muted }}> · {step.title}</Text>
+            ) : null}
+          </Text>
+          <Text style={[styles.foldedAction, { color: theme.colors.accent }]}>
+            Show
           </Text>
         </Pressable>
-      </View>
-
-      {step && steps.length > 1 ? (
-        <View style={styles.bottom} pointerEvents="box-none">
-          <View style={[styles.stepper, chip]}>
-            {arrow(-1, "‹", "Previous step")}
-            <View style={styles.stepperMiddle}>
-              <Text
-                style={[styles.stepTitle, { color: theme.colors.text }]}
-                numberOfLines={1}
-              >
-                {step.title}
-              </Text>
-              <View style={styles.pips}>
-                {steps.map((each, index) => (
-                  <View
-                    key={each.id}
-                    style={[
-                      styles.pip,
-                      index === activeIndex
-                        ? { width: 16, backgroundColor: theme.colors.primary }
-                        : { width: 6, backgroundColor: muted, opacity: 0.45 },
-                    ]}
-                  />
-                ))}
-              </View>
-            </View>
-            {arrow(1, "›", "Next step")}
-          </View>
-        </View>
-      ) : null}
-    </View>
+      </Animated.View>
+    </Animated.View>
   );
 }
 
@@ -171,10 +214,10 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 12,
-    height: 46,
+    height: FOLDED_HEIGHT,
     paddingHorizontal: 14,
-    borderBottomWidth: 1,
   },
+  foldedLayer: { position: "absolute", top: 0, left: 0, right: 0 },
   foldedText: { flex: 1, fontSize: 15, fontWeight: "600" },
   foldedAction: { fontSize: 15, fontWeight: "600" },
   top: {
