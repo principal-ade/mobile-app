@@ -278,6 +278,7 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     alignItems: "center",
+    paddingHorizontal: 10,
   },
   stepper: {
     flexDirection: "row",
@@ -286,14 +287,17 @@ const styles = StyleSheet.create({
     borderRadius: 22,
     borderWidth: StyleSheet.hairlineWidth,
     paddingHorizontal: 4,
+    // A long step title is cut short rather than pushing the arrows off screen.
+    maxWidth: "100%",
   },
   stepperMiddle: {
     alignItems: "center",
     gap: 4,
     minWidth: 150,
+    flexShrink: 1,
     paddingHorizontal: 6,
   },
-  stepTitle: { fontSize: 14, fontWeight: "700" },
+  stepTitle: { fontSize: 14, fontWeight: "700", maxWidth: "100%" },
   pips: { flexDirection: "row", gap: 4 },
   pip: { height: 4, borderRadius: 2 },
   arrow: {
