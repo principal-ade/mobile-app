@@ -33,6 +33,7 @@
     "scheme": "principal-ai",
     "extra": {
       "authServerUrl": "https://auth.principal-ade.com",
+      "signInFirst": true,
       "eas": {
         "projectId": "f1206516-031c-4186-87a2-a4cbdbdb1e9a"
       }
