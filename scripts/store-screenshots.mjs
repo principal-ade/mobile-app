@@ -28,8 +28,11 @@ const DEVICES = [
   { key: 'ipad-13', width: 1032, height: 1376, scale: 2 }, // 2064 x 2752
 ];
 
-/** Long enough for the logo on the You tab to finish waking into its face. */
-const SETTLE_MS = 2400;
+/**
+ * Long enough for the logo on the You tab to finish waking into its face, and
+ * clear of the moments the mock Bots blink.
+ */
+const SETTLE_MS = 2150;
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -47,9 +50,11 @@ async function ensureStorybook() {
     // Not running: start one for the length of this script.
   }
   console.log('Starting Storybook…');
+  // Its own process group, so stopping it also stops the server npx starts.
   const child = spawn('npx', ['storybook', 'dev', '-p', '6006', '--ci'], {
     cwd: root,
     stdio: 'ignore',
+    detached: true,
   });
   for (let attempt = 0; attempt < 90; attempt++) {
     await sleep(2000);
@@ -60,7 +65,7 @@ async function ensureStorybook() {
       // Still starting.
     }
   }
-  child.kill();
+  process.kill(-child.pid);
   throw new Error('Storybook did not start within three minutes.');
 }
 
@@ -101,5 +106,5 @@ try {
   await browser.close();
   console.log(`\nWrote ${stories.length * DEVICES.length} images to ${path.relative(root, outDir)}`);
 } finally {
-  started?.kill();
+  if (started) process.kill(-started.pid);
 }
