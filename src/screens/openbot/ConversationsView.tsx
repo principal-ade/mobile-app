@@ -37,7 +37,7 @@ function faceFor(conversation: OpenBotConversation | undefined): {
   expression: 'thinking' | 'sleeping' | 'neutral';
   animated: boolean;
 } {
-  if (conversation?.active) return { expression: 'thinking', animated: true };
+  if (conversation?.working) return { expression: 'thinking', animated: true };
   const last = conversation?.lastMessageAt ? new Date(conversation.lastMessageAt).getTime() : NaN;
   if (Date.now() - last > ASLEEP_AFTER_MS) return { expression: 'sleeping', animated: false };
   return { expression: 'neutral', animated: true };
@@ -183,14 +183,14 @@ export function ConversationsView({
                           style={[
                             styles.rowPreview,
                             {
-                              color: conversation.active
+                              color: conversation.working
                                 ? theme.colors.accent
                                 : theme.colors.textSecondary,
                             },
                           ]}
                           numberOfLines={1}
                         >
-                          {conversation.active
+                          {conversation.working
                             ? 'Working on a reply…'
                             : (conversation.lastMessage ?? 'No messages yet')}
                         </Text>

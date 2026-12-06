@@ -18,8 +18,12 @@ export interface OpenBotConversation {
   lastMessage?: string;
   /** ISO timestamp. */
   lastMessageAt?: string;
-  /** The Bot is working on a reply right now. */
-  active?: boolean;
+  /**
+   * The Bot is working on a reply right now. The server's conversation list
+   * does not report this (its `active` only means "not deleted"), so real data
+   * leaves it unset.
+   */
+  working?: boolean;
 }
 
 /**

@@ -53,6 +53,7 @@ interface RawConversation {
   id: string;
   name?: string | null;
   agentIds?: string[];
+  /** True while the conversation exists (not deleted). Says nothing about a reply in progress. */
   active?: boolean;
   lastMessage?: unknown;
   lastMessageAt?: string | null;
@@ -96,7 +97,6 @@ export async function listConversations(): Promise<OpenBotConversation[]> {
       id: raw.id,
       name: raw.name ?? '',
       agentIds: raw.agentIds ?? [],
-      active: raw.active ?? false,
       lastMessage: textOf(raw.lastMessage) || undefined,
       lastMessageAt: raw.lastMessageAt ?? undefined,
     }))

@@ -38,7 +38,7 @@ const CONVERSATIONS: OpenBotConversation[] = [
     id: 'c2',
     name: 'Relay',
     agentIds: ['bot-relay'],
-    active: true,
+    working: true,
     lastMessageAt: ago(1),
   },
   {
