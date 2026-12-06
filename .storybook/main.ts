@@ -14,6 +14,7 @@ const config: StorybookConfig = {
     '../src/screens/openbot/*.stories.tsx',
     '../src/components/@(FileCityLogo|Logo|DailyActivityHeatmap|HourlyActivityHeatmap).stories.tsx',
     '../src/components/Collections/*.stories.tsx',
+    '../src/components/SubsystemGraph/*.stories.tsx',
     '../src/components/ActivityFeed/RepoCard.stories.tsx',
   ],
   addons: ['@storybook/addon-vitest'],

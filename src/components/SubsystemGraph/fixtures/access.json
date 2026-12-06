@@ -1,0 +1,788 @@
+{
+ "name": "access",
+ "nodes": [
+  {
+   "id": "process:principal-studio/host",
+   "type": "subsystem-group",
+   "x": 1287,
+   "y": 63,
+   "width": 2368,
+   "height": 822,
+   "frame": "card",
+   "collapsed": false,
+   "color": "#e3b341",
+   "label": "principal-studio/host",
+   "topLabel": "APPLICATION",
+   "icon": "AppWindow",
+   "dashed": false,
+   "radius": 4,
+   "count": 10
+  },
+  {
+   "id": "process:principal-studio/renderer",
+   "type": "subsystem-group",
+   "x": 77,
+   "y": 12,
+   "width": 844,
+   "height": 378,
+   "frame": "card",
+   "collapsed": false,
+   "color": "#5aa9e6",
+   "label": "principal-studio/renderer",
+   "topLabel": "APPLICATION",
+   "icon": "AppWindow",
+   "dashed": false,
+   "radius": 4,
+   "count": 3
+  },
+  {
+   "id": "agents",
+   "type": "subsystem-component",
+   "x": 721,
+   "y": 736,
+   "width": 200,
+   "height": 96,
+   "construct": "external",
+   "color": "#929292",
+   "primaryColor": "#929292",
+   "primaryLabel": "EXTERNAL",
+   "name": "agent clients",
+   "badges": []
+  },
+  {
+   "id": "http-entry",
+   "type": "subsystem-component",
+   "x": 1323,
+   "y": 718,
+   "width": 252,
+   "height": 131,
+   "parentId": "process:principal-studio/host",
+   "construct": "function",
+   "color": "#5ecc71",
+   "primaryColor": "#5ecc71",
+   "primaryLabel": "FUNCTION",
+   "name": "handle​Subsystem​Model​Request()",
+   "badges": [
+    {
+     "label": "entry",
+     "color": "#c0c0c0",
+     "icon": "entry"
+    }
+   ]
+  },
+  {
+   "id": "create",
+   "type": "subsystem-component",
+   "x": 1863,
+   "y": 174,
+   "width": 228,
+   "height": 101,
+   "parentId": "process:principal-studio/host",
+   "construct": "function",
+   "color": "#5ecc71",
+   "primaryColor": "#5ecc71",
+   "primaryLabel": "FUNCTION",
+   "name": "create​Subsystem​Model()",
+   "badges": []
+  },
+  {
+   "id": "update",
+   "type": "subsystem-component",
+   "x": 1863,
+   "y": 733,
+   "width": 228,
+   "height": 101,
+   "parentId": "process:principal-studio/host",
+   "construct": "function",
+   "color": "#5ecc71",
+   "primaryColor": "#5ecc71",
+   "primaryLabel": "FUNCTION",
+   "name": "update​Subsystem​Model()",
+   "badges": []
+  },
+  {
+   "id": "delete",
+   "type": "subsystem-component",
+   "x": 1863,
+   "y": 315,
+   "width": 228,
+   "height": 101,
+   "parentId": "process:principal-studio/host",
+   "construct": "function",
+   "color": "#5ecc71",
+   "primaryColor": "#5ecc71",
+   "primaryLabel": "FUNCTION",
+   "name": "delete​Subsystem​Model()",
+   "badges": []
+  },
+  {
+   "id": "get",
+   "type": "subsystem-component",
+   "x": 1863,
+   "y": 597,
+   "width": 228,
+   "height": 96,
+   "parentId": "process:principal-studio/host",
+   "construct": "function",
+   "color": "#5ecc71",
+   "primaryColor": "#5ecc71",
+   "primaryLabel": "FUNCTION",
+   "name": "get​Subsystem​Model()",
+   "badges": []
+  },
+  {
+   "id": "watcher",
+   "type": "subsystem-component",
+   "x": 1843,
+   "y": 456,
+   "width": 268,
+   "height": 101,
+   "parentId": "process:principal-studio/host",
+   "construct": "function",
+   "color": "#5ecc71",
+   "primaryColor": "#5ecc71",
+   "primaryLabel": "FUNCTION",
+   "name": "start​Subsystem​Model​Dir​Watcher()",
+   "badges": []
+  },
+  {
+   "id": "store",
+   "type": "subsystem-component",
+   "x": 2379,
+   "y": 458.5,
+   "width": 228,
+   "height": 96,
+   "parentId": "process:principal-studio/host",
+   "construct": "store",
+   "color": "#ffab16",
+   "primaryColor": "#ffab16",
+   "primaryLabel": "STORE",
+   "name": "Graph Store",
+   "badges": []
+  },
+  {
+   "id": "broadcast",
+   "type": "subsystem-component",
+   "x": 2875,
+   "y": 456,
+   "width": 276,
+   "height": 101,
+   "parentId": "process:principal-studio/host",
+   "construct": "function",
+   "color": "#5ecc71",
+   "primaryColor": "#5ecc71",
+   "primaryLabel": "FUNCTION",
+   "name": "broadcast​Subsystem​Model​Changed()",
+   "badges": []
+  },
+  {
+   "id": "ipc-entry",
+   "type": "subsystem-component",
+   "x": 3419,
+   "y": 441,
+   "width": 200,
+   "height": 131,
+   "parentId": "process:principal-studio/host",
+   "construct": "interface",
+   "color": "#e6eef0",
+   "primaryColor": "#e6eef0",
+   "primaryLabel": "INTERFACE",
+   "name": "Studio​Messages {}",
+   "badges": [
+    {
+     "label": "entry",
+     "color": "#c0c0c0",
+     "icon": "entry"
+    }
+   ]
+  },
+  {
+   "id": "avatars",
+   "type": "subsystem-component",
+   "x": 3419,
+   "y": 300,
+   "width": 200,
+   "height": 101,
+   "parentId": "process:principal-studio/host",
+   "construct": "function",
+   "color": "#5ecc71",
+   "primaryColor": "#5ecc71",
+   "primaryLabel": "FUNCTION",
+   "name": "resolve​Author​Avatars()",
+   "badges": []
+  },
+  {
+   "id": "subs",
+   "type": "subsystem-component",
+   "x": 113,
+   "y": 112,
+   "width": 284,
+   "height": 101,
+   "parentId": "process:principal-studio/renderer",
+   "construct": "function",
+   "color": "#5ecc71",
+   "primaryColor": "#5ecc71",
+   "primaryLabel": "FUNCTION",
+   "name": "subsystem​Model​Change​Subscribers()",
+   "badges": []
+  },
+  {
+   "id": "open-view",
+   "type": "subsystem-component",
+   "x": 669,
+   "y": 253,
+   "width": 212,
+   "height": 101,
+   "parentId": "process:principal-studio/renderer",
+   "construct": "function",
+   "color": "#5ecc71",
+   "primaryColor": "#5ecc71",
+   "primaryLabel": "FUNCTION",
+   "name": "Subsystem​Model​View()",
+   "badges": []
+  },
+  {
+   "id": "list-view",
+   "type": "subsystem-component",
+   "x": 665,
+   "y": 112,
+   "width": 220,
+   "height": 101,
+   "parentId": "process:principal-studio/renderer",
+   "construct": "function",
+   "color": "#5ecc71",
+   "primaryColor": "#5ecc71",
+   "primaryLabel": "FUNCTION",
+   "name": "Subsystem​Models​View()",
+   "badges": []
+  },
+  {
+   "id": "github",
+   "type": "subsystem-component",
+   "x": 4016,
+   "y": 295,
+   "width": 200,
+   "height": 112,
+   "construct": "external",
+   "color": "#929292",
+   "primaryColor": "#929292",
+   "primaryLabel": "EXTERNAL",
+   "name": "api.​github.​com",
+   "badges": [
+    {
+     "label": "service",
+     "color": "#0893d2",
+     "icon": "service"
+    }
+   ]
+  }
+ ],
+ "edges": [
+  {
+   "id": "agents--calls-->http-entry",
+   "source": "agents",
+   "target": "http-entry",
+   "points": [
+    {
+     "x": 921,
+     "y": 784
+    },
+    {
+     "x": 1282,
+     "y": 783.5
+    },
+    {
+     "x": 1321,
+     "y": 783.5
+    }
+   ],
+   "path": "M 921 784 L 1274.0000076733493 783.5110803217821 Q 1282 783.5 1290 783.5 L 1321 783.5",
+   "color": "#22c55e",
+   "dashed": false,
+   "label": "calls",
+   "labelX": 1059.9678774566696,
+   "labelY": 783.807523715434
+  },
+  {
+   "id": "http-entry--calls-->create",
+   "source": "http-entry",
+   "target": "create",
+   "points": [
+    {
+     "x": 1575,
+     "y": 783.5
+    },
+    {
+     "x": 1585,
+     "y": 783.5
+    },
+    {
+     "x": 1585,
+     "y": 224.5
+    },
+    {
+     "x": 1861,
+     "y": 224.5
+    }
+   ],
+   "path": "M 1575 783.5 L 1580 783.5 Q 1585 783.5 1585 778.5 L 1585 232.5 Q 1585 224.5 1593 224.5 L 1861 224.5",
+   "color": "#22c55e",
+   "dashed": false,
+   "label": "calls",
+   "labelX": 1709,
+   "labelY": 224.5
+  },
+  {
+   "id": "http-entry--calls-->update",
+   "source": "http-entry",
+   "target": "update",
+   "points": [
+    {
+     "x": 1575,
+     "y": 783.5
+    },
+    {
+     "x": 1861,
+     "y": 783.5
+    }
+   ],
+   "path": "M 1575 783.5 L 1861 783.5",
+   "color": "#22c55e",
+   "dashed": false,
+   "label": "calls",
+   "labelX": 1709,
+   "labelY": 783.5
+  },
+  {
+   "id": "http-entry--calls-->delete",
+   "source": "http-entry",
+   "target": "delete",
+   "points": [
+    {
+     "x": 1575,
+     "y": 783.5
+    },
+    {
+     "x": 1585,
+     "y": 783.5
+    },
+    {
+     "x": 1585,
+     "y": 365.5
+    },
+    {
+     "x": 1861,
+     "y": 365.5
+    }
+   ],
+   "path": "M 1575 783.5 L 1580 783.5 Q 1585 783.5 1585 778.5 L 1585 373.5 Q 1585 365.5 1593 365.5 L 1861 365.5",
+   "color": "#22c55e",
+   "dashed": false,
+   "label": "calls",
+   "labelX": 1709,
+   "labelY": 365.5
+  },
+  {
+   "id": "http-entry--calls-->get",
+   "source": "http-entry",
+   "target": "get",
+   "points": [
+    {
+     "x": 1575,
+     "y": 783.5
+    },
+    {
+     "x": 1585,
+     "y": 783.5
+    },
+    {
+     "x": 1585,
+     "y": 645
+    },
+    {
+     "x": 1861,
+     "y": 645
+    }
+   ],
+   "path": "M 1575 783.5 L 1580 783.5 Q 1585 783.5 1585 778.5 L 1585 653 Q 1585 645 1593 645 L 1861 645",
+   "color": "#22c55e",
+   "dashed": false,
+   "label": "calls",
+   "labelX": 1709,
+   "labelY": 645
+  },
+  {
+   "id": "create--writes-->store",
+   "source": "create",
+   "target": "store",
+   "points": [
+    {
+     "x": 2091,
+     "y": 224.5
+    },
+    {
+     "x": 2357,
+     "y": 224.5
+    },
+    {
+     "x": 2357,
+     "y": 506.5
+    },
+    {
+     "x": 2377,
+     "y": 506.5
+    }
+   ],
+   "path": "M 2091 224.5 L 2349 224.5 Q 2357 224.5 2357 232.5 L 2357 498.5 Q 2357 506.5 2365 506.5 L 2377 506.5",
+   "color": "#e8853a",
+   "dashed": false,
+   "label": "writes",
+   "labelX": 2245,
+   "labelY": 224.5
+  },
+  {
+   "id": "update--writes-->store",
+   "source": "update",
+   "target": "store",
+   "points": [
+    {
+     "x": 2091,
+     "y": 783.5
+    },
+    {
+     "x": 2357,
+     "y": 783.5
+    },
+    {
+     "x": 2357,
+     "y": 506.5
+    },
+    {
+     "x": 2377,
+     "y": 506.5
+    }
+   ],
+   "path": "M 2091 783.5 L 2349 783.5 Q 2357 783.5 2357 775.5 L 2357 514.5 Q 2357 506.5 2365 506.5 L 2377 506.5",
+   "color": "#e8853a",
+   "dashed": false,
+   "label": "writes",
+   "labelX": 2245,
+   "labelY": 783.5
+  },
+  {
+   "id": "delete--writes-->store",
+   "source": "delete",
+   "target": "store",
+   "points": [
+    {
+     "x": 2091,
+     "y": 365.5
+    },
+    {
+     "x": 2357,
+     "y": 365.5
+    },
+    {
+     "x": 2357,
+     "y": 506.5
+    },
+    {
+     "x": 2377,
+     "y": 506.5
+    }
+   ],
+   "path": "M 2091 365.5 L 2349 365.5 Q 2357 365.5 2357 373.5 L 2357 498.5 Q 2357 506.5 2365 506.5 L 2377 506.5",
+   "color": "#e8853a",
+   "dashed": false,
+   "label": "writes",
+   "labelX": 2245,
+   "labelY": 365.5
+  },
+  {
+   "id": "get--reads-->store",
+   "source": "get",
+   "target": "store",
+   "points": [
+    {
+     "x": 2091,
+     "y": 645
+    },
+    {
+     "x": 2357,
+     "y": 645
+    },
+    {
+     "x": 2357,
+     "y": 506.5
+    },
+    {
+     "x": 2377,
+     "y": 506.5
+    }
+   ],
+   "path": "M 2091 645 L 2349 645 Q 2357 645 2357 637 L 2357 514.5 Q 2357 506.5 2365 506.5 L 2377 506.5",
+   "color": "#0ea5e9",
+   "dashed": false,
+   "label": "reads",
+   "labelX": 2245,
+   "labelY": 645
+  },
+  {
+   "id": "watcher--watches-->store",
+   "source": "watcher",
+   "target": "store",
+   "points": [
+    {
+     "x": 2111,
+     "y": 506.5
+    },
+    {
+     "x": 2377,
+     "y": 506.5
+    }
+   ],
+   "path": "M 2111 506.5 L 2377 506.5",
+   "color": "#9ca3af",
+   "dashed": true,
+   "label": "watches",
+   "labelX": 2245,
+   "labelY": 506.5
+  },
+  {
+   "id": "store--produces-->broadcast",
+   "source": "store",
+   "target": "broadcast",
+   "points": [
+    {
+     "x": 2607,
+     "y": 506.5
+    },
+    {
+     "x": 2873,
+     "y": 506.5
+    }
+   ],
+   "path": "M 2607 506.5 L 2873 506.5",
+   "color": "#a78bfa",
+   "dashed": false,
+   "label": "produces",
+   "labelX": 2741,
+   "labelY": 506.5
+  },
+  {
+   "id": "broadcast--feeds-->ipc-entry",
+   "source": "broadcast",
+   "target": "ipc-entry",
+   "points": [
+    {
+     "x": 3151,
+     "y": 506.5
+    },
+    {
+     "x": 3417,
+     "y": 506.5
+    }
+   ],
+   "path": "M 3151 506.5 L 3417 506.5",
+   "color": "#4ec9b0",
+   "dashed": false,
+   "label": "feeds",
+   "labelX": 3285,
+   "labelY": 506.5
+  },
+  {
+   "id": "ipc-entry--feeds-->subs",
+   "source": "ipc-entry",
+   "target": "subs",
+   "points": [
+    {
+     "x": 3619,
+     "y": 506.5
+    },
+    {
+     "x": 3660,
+     "y": 507
+    },
+    {
+     "x": 3720,
+     "y": 507
+    },
+    {
+     "x": 3720,
+     "y": 945
+    },
+    {
+     "x": 12,
+     "y": 945
+    },
+    {
+     "x": 12,
+     "y": 163
+    },
+    {
+     "x": 72,
+     "y": 162.5
+    },
+    {
+     "x": 111,
+     "y": 162.5
+    }
+   ],
+   "path": "M 3619 506.5 L 3652.000594817652 506.90244627826405 Q 3660 507 3668 507 L 3712 507 Q 3720 507 3720 515 L 3720 937 Q 3720 945 3712 945 L 20 945 Q 12 945 12 937 L 12 171 Q 12 163 19.999722236688978 162.9333356480276 L 64.00027776331102 162.5666643519724 Q 72 162.5 80 162.5 L 111 162.5",
+   "color": "#4ec9b0",
+   "dashed": false,
+   "label": "feeds",
+   "labelX": 2471,
+   "labelY": 945
+  },
+  {
+   "id": "subs--feeds-->open-view",
+   "source": "subs",
+   "target": "open-view",
+   "points": [
+    {
+     "x": 397,
+     "y": 162.5
+    },
+    {
+     "x": 407,
+     "y": 162.5
+    },
+    {
+     "x": 407,
+     "y": 303.5
+    },
+    {
+     "x": 667,
+     "y": 303.5
+    }
+   ],
+   "path": "M 397 162.5 L 402 162.5 Q 407 162.5 407 167.5 L 407 295.5 Q 407 303.5 415 303.5 L 667 303.5",
+   "color": "#4ec9b0",
+   "dashed": false,
+   "label": "feeds",
+   "labelX": 531,
+   "labelY": 303.5
+  },
+  {
+   "id": "subs--feeds-->list-view",
+   "source": "subs",
+   "target": "list-view",
+   "points": [
+    {
+     "x": 397,
+     "y": 162.5
+    },
+    {
+     "x": 663,
+     "y": 162.5
+    }
+   ],
+   "path": "M 397 162.5 L 663 162.5",
+   "color": "#4ec9b0",
+   "dashed": false,
+   "label": "feeds",
+   "labelX": 531,
+   "labelY": 162.5
+  },
+  {
+   "id": "open-view--calls-->ipc-entry",
+   "source": "open-view",
+   "target": "ipc-entry",
+   "points": [
+    {
+     "x": 881,
+     "y": 303.5
+    },
+    {
+     "x": 926,
+     "y": 304
+    },
+    {
+     "x": 1222,
+     "y": 304
+    },
+    {
+     "x": 1222,
+     "y": 163
+    },
+    {
+     "x": 3397,
+     "y": 163
+    },
+    {
+     "x": 3397,
+     "y": 506.5
+    },
+    {
+     "x": 3417,
+     "y": 506.5
+    }
+   ],
+   "path": "M 881 303.5 L 918.0004937814405 303.91111659757155 Q 926 304 934 304 L 1214 304 Q 1222 304 1222 296 L 1222 171 Q 1222 163 1230 163 L 3389 163 Q 3397 163 3397 171 L 3397 498.5 Q 3397 506.5 3405 506.5 L 3417 506.5",
+   "color": "#22c55e",
+   "dashed": false,
+   "label": "calls",
+   "labelX": 1060,
+   "labelY": 304
+  },
+  {
+   "id": "list-view--calls-->ipc-entry",
+   "source": "list-view",
+   "target": "ipc-entry",
+   "points": [
+    {
+     "x": 885,
+     "y": 162.5
+    },
+    {
+     "x": 926,
+     "y": 163
+    },
+    {
+     "x": 3397,
+     "y": 163
+    },
+    {
+     "x": 3397,
+     "y": 506.5
+    },
+    {
+     "x": 3417,
+     "y": 506.5
+    }
+   ],
+   "path": "M 885 162.5 L 918.0005948176521 162.90244627826405 Q 926 163 934 163 L 3389 163 Q 3397 163 3397 171 L 3397 498.5 Q 3397 506.5 3405 506.5 L 3417 506.5",
+   "color": "#22c55e",
+   "dashed": false,
+   "label": "calls",
+   "labelX": 1060,
+   "labelY": 163
+  },
+  {
+   "id": "avatars--calls-->github",
+   "source": "avatars",
+   "target": "github",
+   "points": [
+    {
+     "x": 3619,
+     "y": 350.5
+    },
+    {
+     "x": 3660,
+     "y": 351
+    },
+    {
+     "x": 4014,
+     "y": 351
+    }
+   ],
+   "path": "M 3619 350.5 L 3652.000594817652 350.90244627826405 Q 3660 351 3668 351 L 4014 351",
+   "color": "#22c55e",
+   "dashed": false,
+   "label": "calls",
+   "labelX": 3882,
+   "labelY": 351
+  }
+ ]
+}

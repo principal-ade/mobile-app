@@ -1,0 +1,196 @@
+{
+ "name": "pipeline",
+ "nodes": [
+  {
+   "id": "input",
+   "type": "subsystem-component",
+   "x": 12,
+   "y": 15,
+   "width": 236,
+   "height": 96,
+   "construct": "type_alias",
+   "color": "#69b1ff",
+   "primaryColor": "#69b1ff",
+   "primaryLabel": "TYPE ALIAS",
+   "name": "Markdown​Content {}",
+   "badges": []
+  },
+  {
+   "id": "slide",
+   "type": "subsystem-component",
+   "x": 516,
+   "y": 12,
+   "width": 236,
+   "height": 101,
+   "construct": "class",
+   "color": "#d15474",
+   "primaryColor": "#d15474",
+   "primaryLabel": "CLASS",
+   "name": "Industry​Markdown​Slide",
+   "badges": []
+  },
+  {
+   "id": "chunk",
+   "type": "subsystem-component",
+   "x": 1020,
+   "y": 15,
+   "width": 220,
+   "height": 96,
+   "construct": "type_alias",
+   "color": "#69b1ff",
+   "primaryColor": "#69b1ff",
+   "primaryLabel": "TYPE ALIAS",
+   "name": "Mermaid​Chunk {}",
+   "badges": []
+  },
+  {
+   "id": "lazy",
+   "type": "subsystem-component",
+   "x": 1508,
+   "y": 12,
+   "width": 276,
+   "height": 101,
+   "construct": "class",
+   "color": "#d15474",
+   "primaryColor": "#d15474",
+   "primaryLabel": "CLASS",
+   "name": "Industry​Lazy​Mermaid​Diagram",
+   "badges": []
+  },
+  {
+   "id": "diagram",
+   "type": "subsystem-component",
+   "x": 2052,
+   "y": 12,
+   "width": 244,
+   "height": 101,
+   "construct": "class",
+   "color": "#d15474",
+   "primaryColor": "#d15474",
+   "primaryLabel": "CLASS",
+   "name": "Industry​Mermaid​Diagram",
+   "badges": []
+  },
+  {
+   "id": "helpers",
+   "type": "subsystem-component",
+   "x": 2564,
+   "y": 12,
+   "width": 200,
+   "height": 101,
+   "construct": "function",
+   "color": "#5ecc71",
+   "primaryColor": "#5ecc71",
+   "primaryLabel": "FUNCTION",
+   "name": "beautiful​Mermaid()",
+   "badges": []
+  }
+ ],
+ "edges": [
+  {
+   "id": "input--feeds-->slide",
+   "source": "input",
+   "target": "slide",
+   "points": [
+    {
+     "x": 248,
+     "y": 63
+    },
+    {
+     "x": 514,
+     "y": 63
+    }
+   ],
+   "path": "M 248 63 L 514 63",
+   "color": "#4ec9b0",
+   "dashed": false,
+   "label": "feeds",
+   "labelX": 382,
+   "labelY": 63
+  },
+  {
+   "id": "slide--produces-->chunk",
+   "source": "slide",
+   "target": "chunk",
+   "points": [
+    {
+     "x": 752,
+     "y": 63
+    },
+    {
+     "x": 1018,
+     "y": 63
+    }
+   ],
+   "path": "M 752 63 L 1018 63",
+   "color": "#a78bfa",
+   "dashed": false,
+   "label": "produces",
+   "labelX": 886,
+   "labelY": 63
+  },
+  {
+   "id": "chunk--feeds-->lazy",
+   "source": "chunk",
+   "target": "lazy",
+   "points": [
+    {
+     "x": 1240,
+     "y": 63
+    },
+    {
+     "x": 1506,
+     "y": 63
+    }
+   ],
+   "path": "M 1240 63 L 1506 63",
+   "color": "#4ec9b0",
+   "dashed": false,
+   "label": "feeds",
+   "labelX": 1374,
+   "labelY": 63
+  },
+  {
+   "id": "lazy--uses-->diagram",
+   "source": "lazy",
+   "target": "diagram",
+   "points": [
+    {
+     "x": 1784,
+     "y": 63
+    },
+    {
+     "x": 2050,
+     "y": 63
+    }
+   ],
+   "path": "M 1784 63 L 2050 63",
+   "color": "#e3b341",
+   "dashed": false,
+   "label": "uses",
+   "labelX": 1918,
+   "labelY": 63
+  },
+  {
+   "id": "diagram--uses-->helpers",
+   "source": "diagram",
+   "target": "helpers",
+   "points": [
+    {
+     "x": 2296,
+     "y": 63
+    },
+    {
+     "x": 2562,
+     "y": 63
+    }
+   ],
+   "path": "M 2296 63 L 2562 63",
+   "color": "#e3b341",
+   "dashed": false,
+   "label": "uses",
+   "labelX": 2430,
+   "labelY": 63
+  }
+ ]
+}

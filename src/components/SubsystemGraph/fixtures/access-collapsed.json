@@ -1,0 +1,183 @@
+{
+ "name": "access-collapsed",
+ "nodes": [
+  {
+   "id": "agents",
+   "type": "subsystem-component",
+   "x": 122,
+   "y": 12,
+   "width": 200,
+   "height": 96,
+   "construct": "external",
+   "color": "#929292",
+   "primaryColor": "#929292",
+   "primaryLabel": "EXTERNAL",
+   "name": "agent clients",
+   "badges": []
+  },
+  {
+   "id": "github",
+   "type": "subsystem-component",
+   "x": 1284,
+   "y": 187,
+   "width": 200,
+   "height": 112,
+   "construct": "external",
+   "color": "#929292",
+   "primaryColor": "#929292",
+   "primaryLabel": "EXTERNAL",
+   "name": "api.​github.​com",
+   "badges": [
+    {
+     "label": "service",
+     "color": "#0893d2",
+     "icon": "service"
+    }
+   ]
+  },
+  {
+   "id": "process:principal-studio/host",
+   "type": "subsystem-group",
+   "x": 678,
+   "y": 168,
+   "width": 250,
+   "height": 150,
+   "frame": "card",
+   "collapsed": true,
+   "color": "#e3b341",
+   "label": "principal-studio/host",
+   "topLabel": "APPLICATION",
+   "icon": "AppWindow",
+   "dashed": false,
+   "radius": 4,
+   "count": 10
+  },
+  {
+   "id": "process:principal-studio/renderer",
+   "type": "subsystem-group",
+   "x": 72,
+   "y": 168,
+   "width": 250,
+   "height": 150,
+   "frame": "card",
+   "collapsed": true,
+   "color": "#5aa9e6",
+   "label": "principal-studio/renderer",
+   "topLabel": "APPLICATION",
+   "icon": "AppWindow",
+   "dashed": false,
+   "radius": 4,
+   "count": 3
+  }
+ ],
+ "edges": [
+  {
+   "id": "agents--calls-->process:principal-studio/host",
+   "source": "agents",
+   "target": "process:principal-studio/host",
+   "points": [
+    {
+     "x": 322,
+     "y": 60
+    },
+    {
+     "x": 618,
+     "y": 60
+    },
+    {
+     "x": 618,
+     "y": 243
+    },
+    {
+     "x": 676,
+     "y": 243
+    }
+   ],
+   "path": "M 322 60 L 610 60 Q 618 60 618 68 L 618 235 Q 618 243 626 243 L 676 243",
+   "color": "#22c55e",
+   "dashed": false,
+   "label": "calls",
+   "labelX": 456,
+   "labelY": 60
+  },
+  {
+   "id": "process:principal-studio/host--feeds-->process:principal-studio/renderer",
+   "source": "process:principal-studio/host",
+   "target": "process:principal-studio/renderer",
+   "points": [
+    {
+     "x": 928,
+     "y": 243
+    },
+    {
+     "x": 988,
+     "y": 243
+    },
+    {
+     "x": 988,
+     "y": 378
+    },
+    {
+     "x": 12,
+     "y": 378
+    },
+    {
+     "x": 12,
+     "y": 243
+    },
+    {
+     "x": 70,
+     "y": 243
+    }
+   ],
+   "path": "M 928 243 L 980 243 Q 988 243 988 251 L 988 370 Q 988 378 980 378 L 20 378 Q 12 378 12 370 L 12 251 Q 12 243 20 243 L 70 243",
+   "color": "#4ec9b0",
+   "dashed": false,
+   "label": "feeds",
+   "labelX": 456.0000000000001,
+   "labelY": 378
+  },
+  {
+   "id": "process:principal-studio/renderer--calls-->process:principal-studio/host",
+   "source": "process:principal-studio/renderer",
+   "target": "process:principal-studio/host",
+   "points": [
+    {
+     "x": 322,
+     "y": 243
+    },
+    {
+     "x": 676,
+     "y": 243
+    }
+   ],
+   "path": "M 322 243 L 676 243",
+   "color": "#22c55e",
+   "dashed": false,
+   "label": "calls",
+   "labelX": 456,
+   "labelY": 243
+  },
+  {
+   "id": "process:principal-studio/host--calls-->github",
+   "source": "process:principal-studio/host",
+   "target": "github",
+   "points": [
+    {
+     "x": 928,
+     "y": 243
+    },
+    {
+     "x": 1282,
+     "y": 243
+    }
+   ],
+   "path": "M 928 243 L 1282 243",
+   "color": "#22c55e",
+   "dashed": false,
+   "label": "calls",
+   "labelX": 1150,
+   "labelY": 243
+  }
+ ]
+}
