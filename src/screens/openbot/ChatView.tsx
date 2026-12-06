@@ -56,6 +56,8 @@ interface ChatViewProps {
   /** Open the pending approval where it can be answered. */
   onReviewApproval?: () => void;
   onBack?: () => void;
+  /** The screen sits above a tab bar, which already clears the bottom of the device. */
+  aboveTabBar?: boolean;
   /**
    * Start with the model from the latest reply that shows one already open, at
    * this stop. Without it a model opens only when its reply lands, or on a tap.
@@ -87,10 +89,12 @@ export function ChatView({
   experts,
   onReviewApproval,
   onBack,
+  aboveTabBar,
   initialStop,
 }: ChatViewProps) {
   const { theme } = useTheme();
-  const insets = useSafeAreaInsets();
+  const deviceInsets = useSafeAreaInsets();
+  const insets = aboveTabBar ? { ...deviceInsets, bottom: 0 } : deviceInsets;
   const scrollRef = useRef<ScrollView>(null);
   const atEndRef = useRef(true);
   const [atEnd, setAtEnd] = useState(true);

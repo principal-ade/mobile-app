@@ -9,6 +9,11 @@ export interface OpenBotBot {
   name: string;
   /** One line on what the Bot is for. */
   description?: string;
+  /**
+   * The person's main Bot: the one the app opens to, which hands a question to
+   * the others when one of them knows the subject better.
+   */
+  principal?: boolean;
 }
 
 export interface OpenBotConversation {

@@ -44,10 +44,15 @@ async function request<T>(path: string, init?: { method?: string; body?: unknown
 }
 
 export async function listBots(): Promise<OpenBotBot[]> {
-  const { bots } = await request<{ bots: { id: string; name: string; title?: string }[] }>(
-    '/bots',
-  );
-  return bots.map((bot) => ({ id: bot.id, name: bot.name, description: bot.title }));
+  const { bots } = await request<{
+    bots: { id: string; name: string; title?: string; principal?: boolean }[];
+  }>('/bots');
+  return bots.map((bot) => ({
+    id: bot.id,
+    name: bot.name,
+    description: bot.title,
+    ...(bot.principal === true ? { principal: true } : {}),
+  }));
 }
 
 interface RawConversation {

@@ -20,6 +20,8 @@ interface AccountViewProps {
   account?: OpenBotAccount;
   /** The Bots this app was granted at sign-in. */
   bots: OpenBotBot[];
+  /** Heading over the Bots. Default "YOUR BOTS". */
+  botsHeading?: string;
   /** Start or continue a chat with one of them. Leave out to make the rows plain. */
   onOpenBot?: (bot: OpenBotBot) => void;
   /** The GitHub connection, or null when there is none. Leave out to hide the row. */
@@ -32,6 +34,7 @@ interface AccountViewProps {
 export function AccountView({
   account,
   bots,
+  botsHeading,
   onOpenBot,
   github,
   onConnectGitHub,
@@ -119,7 +122,7 @@ export function AccountView({
       {bots.length > 0 ? (
         <>
           <Text style={[styles.sectionTitle, { color: theme.colors.textSecondary }]}>
-            YOUR BOTS
+            {botsHeading ?? 'YOUR BOTS'}
           </Text>
           <View style={styles.botGrid}>
             {bots.map((bot) => (

@@ -61,6 +61,18 @@ export function ChatListScreen() {
     });
   };
 
+  // With a principal Bot, Chat is that one conversation: there is nothing to pick.
+  const principal = bots.find((bot) => bot.principal);
+  if (principal && !isLoading) {
+    return (
+      <PrincipalChat
+        bot={principal}
+        conversationId={conversations.find((item) => item.agentIds.includes(principal.id))?.id}
+        experts={bots.filter((bot) => bot.id !== principal.id)}
+      />
+    );
+  }
+
   return (
     <ConversationsView
       bots={bots}
@@ -79,6 +91,34 @@ export function ChatListScreen() {
         // Tapping a Bot continues the latest conversation with it, if there is one.
         open(bot.id, conversations.find((item) => item.agentIds.includes(bot.id))?.id)
       }
+    />
+  );
+}
+
+/** The Chat tab for someone with a principal Bot: one conversation, opened straight away. */
+function PrincipalChat({
+  bot,
+  conversationId,
+  experts,
+}: {
+  bot: OpenBotBot;
+  conversationId?: string;
+  experts: OpenBotBot[];
+}) {
+  // The latest conversation with it is continued; with none, the first message starts one.
+  // Held from the first look, so the list reloading behind a reply does not restart the thread.
+  const [continued] = useState(conversationId);
+  const { messages, isLoading, send, retry } = useOpenBotConversation(bot.id, continued);
+  return (
+    <ChatView
+      bot={bot}
+      messages={messages}
+      isLoading={isLoading}
+      experts={experts}
+      onSend={send}
+      onRetry={retry}
+      onReviewApproval={() => void Linking.openURL(openBotConfig.baseUrl)}
+      aboveTabBar
     />
   );
 }
@@ -162,7 +202,9 @@ export function AccountScreen() {
 
   return (
     <AccountView
-      bots={bots}
+      // The principal Bot is the Chat tab. What is listed here are the Bots it can turn to.
+      bots={bots.some((bot) => bot.principal) ? bots.filter((bot) => !bot.principal) : bots}
+      {...(bots.some((bot) => bot.principal) ? { botsHeading: 'YOUR EXPERTS' } : null)}
       onOpenBot={(bot) =>
         navigation.navigate('ChatThread', {
           agentId: bot.id,
