@@ -85,6 +85,8 @@ interface SubsystemGraphViewProps {
   onSelect?: (id: string) => void;
   /** Open or collapse a container card. */
   onToggleFrame?: (id: string) => void;
+  /** Show the zoom buttons. Leave them off where the graph is small. */
+  controls?: boolean;
   style?: StyleProp<ViewStyle>;
 }
 
@@ -205,6 +207,7 @@ export function SubsystemGraphView({
   selectedId,
   onSelect,
   onToggleFrame,
+  controls = true,
   style,
 }: SubsystemGraphViewProps) {
   const { theme } = useTheme();
@@ -684,48 +687,50 @@ export function SubsystemGraphView({
         ))}
       </Animated.View>
 
-      <View
-        style={[
-          styles.controls,
-          { backgroundColor: surface, borderColor: theme.colors.border },
-        ]}
-      >
-        {(
-          [
+      {controls ? (
+        <View
+          style={[
+            styles.controls,
+            { backgroundColor: surface, borderColor: theme.colors.border },
+          ]}
+        >
+          {(
             [
-              "+",
-              "Zoom in",
-              () =>
-                viewport &&
-                zoomAt(1.25, viewport.width / 2, viewport.height / 2),
-            ],
-            [
-              "−",
-              "Zoom out",
-              () =>
-                viewport &&
-                zoomAt(0.8, viewport.width / 2, viewport.height / 2),
-            ],
-            [
-              "⤢",
-              "Fit to screen",
-              () => viewport && frame(viewport, bounds, true),
-            ],
-          ] as const
-        ).map(([glyph, label, onPress]) => (
-          <Pressable
-            key={label}
-            onPress={onPress}
-            accessibilityRole="button"
-            accessibilityLabel={label}
-            style={styles.control}
-          >
-            <Text style={[styles.controlGlyph, { color: theme.colors.text }]}>
-              {glyph}
-            </Text>
-          </Pressable>
-        ))}
-      </View>
+              [
+                "+",
+                "Zoom in",
+                () =>
+                  viewport &&
+                  zoomAt(1.25, viewport.width / 2, viewport.height / 2),
+              ],
+              [
+                "−",
+                "Zoom out",
+                () =>
+                  viewport &&
+                  zoomAt(0.8, viewport.width / 2, viewport.height / 2),
+              ],
+              [
+                "⤢",
+                "Fit to screen",
+                () => viewport && frame(viewport, bounds, true),
+              ],
+            ] as const
+          ).map(([glyph, label, onPress]) => (
+            <Pressable
+              key={label}
+              onPress={onPress}
+              accessibilityRole="button"
+              accessibilityLabel={label}
+              style={styles.control}
+            >
+              <Text style={[styles.controlGlyph, { color: theme.colors.text }]}>
+                {glyph}
+              </Text>
+            </Pressable>
+          ))}
+        </View>
+      ) : null}
     </View>
   );
 }

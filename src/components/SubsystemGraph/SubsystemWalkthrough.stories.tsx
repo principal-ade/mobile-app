@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-native-web-vite";
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
 import { useTheme } from "@principal-ade/industry-theme";
 
@@ -7,6 +7,7 @@ import { useAgentWalkthrough } from "./agentWalkthrough";
 import type { GuideStep, WalkthroughToolCall } from "./agentWalkthrough";
 import bookingVertical from "./fixtures/booking-vertical.json";
 import booking from "./fixtures/booking.json";
+import { SubsystemDock } from "./SubsystemDock";
 import { SubsystemWalkthrough } from "./SubsystemWalkthrough";
 import type { LaidOutSubsystemGraph } from "./types";
 
@@ -213,6 +214,185 @@ function AgentDriven() {
   );
 }
 
+/**
+ * A longer exchange for the phone: after the Bot's walk, the person asks a
+ * follow-up in the thread and the Bot answers by moving the model.
+ * `wait` is how long after the previous event this one arrives.
+ */
+const PHONE_SCRIPT: (ScriptEvent & { wait: number })[] = [
+  { ...SCRIPT[0], wait: 600 },
+  {
+    kind: "bot",
+    text: "I will show the whole flow, then walk it hop by hop.",
+    wait: 1000,
+  },
+  { ...SCRIPT[2], wait: 700 },
+  { ...SCRIPT[3], wait: 700 },
+  { ...SCRIPT[4], wait: 1200 },
+  {
+    kind: "bot",
+    text: "Confirmation is the last hop of booking. Cancelling stops at the store, so nothing sends a refund.",
+    wait: 4 * 1800 + 1200,
+  },
+  {
+    kind: "user",
+    text: "Where exactly does the booking get saved?",
+    wait: 2200,
+  },
+  {
+    kind: "tool",
+    summary: "Showed the Persist step",
+    wait: 1200,
+    call: {
+      tool: "subsystem_model_walkthrough_steps",
+      args: { pauseMs: 0, stepIds: ["persist"] },
+    },
+  },
+  {
+    kind: "bot",
+    text: "Here: checkoutApi() writes it to BookingStore. Everything after reads from there.",
+    wait: 900,
+  },
+];
+
+/** Phone: the model docks above the thread, and the conversation drives it. */
+function PhoneChat() {
+  const { theme } = useTheme();
+  const { state, handleToolCall, goTo, reset } = useAgentWalkthrough();
+  const [played, setPlayed] = useState(0);
+  const [collapsed, setCollapsed] = useState(false);
+  const thread = useRef<ScrollView>(null);
+
+  useEffect(() => {
+    if (played >= PHONE_SCRIPT.length) return;
+    const event = PHONE_SCRIPT[played];
+    const timer = setTimeout(() => {
+      if (event.kind === "tool") handleToolCall(event.call);
+      setPlayed(played + 1);
+    }, event.wait);
+    return () => clearTimeout(timer);
+  }, [played, handleToolCall]);
+
+  const surface = theme.colors.backgroundSecondary;
+  return (
+    <View
+      style={{
+        width: 390,
+        height: 800,
+        backgroundColor: theme.colors.background,
+      }}
+    >
+      <View
+        style={{
+          flexDirection: "row",
+          justifyContent: "space-between",
+          padding: 14,
+          borderBottomWidth: 1,
+          borderBottomColor: theme.colors.border,
+        }}
+      >
+        <Text
+          style={{ color: theme.colors.text, fontSize: 17, fontWeight: "700" }}
+        >
+          Atlas
+        </Text>
+        <Pressable
+          onPress={() => {
+            reset();
+            setCollapsed(false);
+            setPlayed(0);
+          }}
+        >
+          <Text
+            style={{
+              color: theme.colors.accent,
+              fontSize: 15,
+              fontWeight: "600",
+            }}
+          >
+            Replay
+          </Text>
+        </Pressable>
+      </View>
+
+      {state.open ? (
+        <SubsystemDock
+          graph={TALL_GRAPH}
+          title="Booking model"
+          steps={state.steps}
+          activeIndex={state.activeIndex}
+          onChangeIndex={goTo}
+          following={state.following}
+          collapsed={collapsed}
+          onToggleCollapsed={() => setCollapsed((value) => !value)}
+        />
+      ) : null}
+
+      <ScrollView
+        ref={thread}
+        style={{ flex: 1 }}
+        contentContainerStyle={{ padding: 14, gap: 10 }}
+        onContentSizeChange={() =>
+          thread.current?.scrollToEnd({ animated: true })
+        }
+      >
+        {PHONE_SCRIPT.slice(0, played).map((event, index) =>
+          event.kind === "tool" ? (
+            <Text
+              key={index}
+              style={{ color: theme.colors.textMuted, fontSize: 14 }}
+            >
+              ◆ {event.summary}
+            </Text>
+          ) : (
+            <View
+              key={index}
+              style={{
+                alignSelf: event.kind === "user" ? "flex-end" : "flex-start",
+                maxWidth: "88%",
+                padding: 10,
+                borderRadius: 14,
+                backgroundColor:
+                  event.kind === "user" ? theme.colors.primary : surface,
+              }}
+            >
+              <Text
+                style={{
+                  fontSize: 16,
+                  lineHeight: 22,
+                  color:
+                    event.kind === "user"
+                      ? theme.colors.background
+                      : theme.colors.text,
+                }}
+              >
+                {event.text}
+              </Text>
+            </View>
+          ),
+        )}
+      </ScrollView>
+
+      <View
+        style={{
+          margin: 12,
+          height: 46,
+          borderRadius: 23,
+          borderWidth: 1,
+          borderColor: theme.colors.border,
+          backgroundColor: surface,
+          justifyContent: "center",
+          paddingHorizontal: 16,
+        }}
+      >
+        <Text style={{ color: theme.colors.textMuted, fontSize: 16 }}>
+          Message Atlas
+        </Text>
+      </View>
+    </View>
+  );
+}
+
 const meta: Meta = {
   title: "Subsystem/Walkthrough",
   parameters: { layout: "fullscreen" },
@@ -229,3 +409,6 @@ export const Phone: Story = {
 
 /** Tablet split: the conversation on the left drives the model on the right. */
 export const BotDriven: Story = { render: () => <AgentDriven /> };
+
+/** Phone, in a conversation: the model docks above the thread and the Bot moves it as you talk. */
+export const PhoneChatDriven: Story = { render: () => <PhoneChat /> };
