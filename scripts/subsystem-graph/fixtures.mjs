@@ -38,6 +38,17 @@ writeFileSync(
     "\n" +
     slice(174, 378).replace(/^const /gm, "export const "),
 );
+const walkthrough = readFileSync(
+  `${R}/stories/Canvases/Subsystem/AgentDrivenWalkthrough.stories.tsx`,
+  "utf8",
+)
+  .split("\n")
+  .slice(73, 185)
+  .join("\n");
+const WALK = `${OUT}.walkthrough-source.ts`;
+writeFileSync(WALK, walkthrough.replace(/^const /gm, "export const "));
+const walk = await import(WALK);
+rmSync(WALK);
 const fx = await import(FX);
 rmSync(FX);
 
@@ -158,9 +169,32 @@ async function dump(name, doc, opts = {}) {
     labelX: e.data?.labelX,
     labelY: e.data?.labelY,
   }));
+  const names = new Map(
+    nodes.map((n) => [n.id, n.name?.replace(/\u200b/g, "")]),
+  );
+  const trails = (doc.trails ?? []).map((trail) => ({
+    id: trail.id,
+    title: trail.title,
+    steps: trail.steps.map((step) => {
+      const edgeId = M.derivedGraphEdgeId(step.from, step.to, step.mechanism);
+      if (!edges.some((e) => e.id === edgeId)) {
+        console.error(`  ${name}: no edge for step ${edgeId}`);
+      }
+      return {
+        from: step.from,
+        to: step.to,
+        fromName: names.get(step.from) ?? step.from,
+        toName: names.get(step.to) ?? step.to,
+        mechanism: step.mechanism,
+        annotation: step.annotation,
+        symbol: step.symbol,
+        edgeId,
+      };
+    }),
+  }));
   writeFileSync(
     `${OUT}${name}.json`,
-    JSON.stringify({ name, nodes, edges }, null, 1),
+    JSON.stringify({ name, nodes, edges, trails }, null, 1),
   );
   console.error(name, nodes.length, edges.length, [
     ...new Set(nodes.map((n) => n.type)),
@@ -181,5 +215,15 @@ await dump(
     trails: fx.accessSurfaceEdges.trails,
   },
   { cardFramesCollapsed: true },
+);
+await dump("booking", {
+  components: walk.seedComponents,
+  trails: walk.seedTrails,
+});
+// The same model laid out top to bottom, which is what fits a phone held upright.
+await dump(
+  "booking-vertical",
+  { components: walk.seedComponents, trails: walk.seedTrails },
+  { layoutDirection: "vertical" },
 );
 process.exit(0);

@@ -7,9 +7,16 @@
  * `types.ts`); this file only draws it and lets the person pan and zoom.
  */
 
-import React, { useCallback, useMemo, useRef, useState } from "react";
+import React, {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import {
   Animated,
+  Easing,
   PanResponder,
   Platform,
   Pressable,
@@ -26,6 +33,7 @@ import type {
 import Svg, {
   Circle,
   Defs,
+  G,
   Path,
   Pattern,
   Polygon,
@@ -37,6 +45,7 @@ import { BADGE_ICON, GraphIcon, iconForComponent } from "./GraphIcon";
 import type {
   GraphComponentNode,
   GraphEdge,
+  GraphFocus,
   GraphFrameNode,
   LaidOutSubsystemGraph,
 } from "./types";
@@ -66,6 +75,11 @@ const MAX_SCALE = 3;
 
 interface SubsystemGraphViewProps {
   graph: LaidOutSubsystemGraph;
+  /**
+   * A trail, or one step of it, to bring forward: the rest of the graph dims,
+   * the trail's edges are numbered, and the camera moves to frame it.
+   */
+  focus?: GraphFocus | null;
   /** The node drawn as selected. */
   selectedId?: string | null;
   onSelect?: (id: string) => void;
@@ -105,6 +119,58 @@ function graphBounds(graph: LaidOutSubsystemGraph): Bounds {
   return { x: minX, y: minY, width: maxX - minX, height: maxY - minY };
 }
 
+/** How faint the parts of the graph outside the focused trail are drawn. */
+const OUTSIDE_OPACITY = 0.18;
+/** How faint the rest of the trail is drawn while one step is focused. */
+const TRAIL_OPACITY = 0.5;
+
+interface ResolvedFocus {
+  /** Every node the trail touches. */
+  trailNodes: Set<string>;
+  /** The trail's edges, each with the numbers of the steps it carries. */
+  trailEdges: Map<string, number[]>;
+  /** Set while one step is focused. */
+  stepNodes?: Set<string>;
+  stepEdge?: string;
+  /** What the camera should frame. */
+  bounds: Bounds | null;
+}
+
+function resolveFocus(
+  graph: LaidOutSubsystemGraph,
+  focus: GraphFocus | null | undefined,
+): ResolvedFocus | null {
+  const trail = focus && graph.trails?.find((t) => t.id === focus.trailId);
+  if (!trail) return null;
+  const trailNodes = new Set<string>();
+  const trailEdges = new Map<string, number[]>();
+  trail.steps.forEach((step, index) => {
+    trailNodes.add(step.from);
+    trailNodes.add(step.to);
+    trailEdges.set(step.edgeId, [
+      ...(trailEdges.get(step.edgeId) ?? []),
+      index + 1,
+    ]);
+  });
+  const step =
+    focus.stepIndex === undefined ? undefined : trail.steps[focus.stepIndex];
+  const stepNodes = step ? new Set([step.from, step.to]) : undefined;
+  const framedNodes = stepNodes ?? trailNodes;
+  const framedEdges = step ? new Set([step.edgeId]) : trailEdges;
+  const framed = graphBounds({
+    name: graph.name,
+    nodes: graph.nodes.filter((node) => framedNodes.has(node.id)),
+    edges: graph.edges.filter((edge) => framedEdges.has(edge.id)),
+  });
+  return {
+    trailNodes,
+    trailEdges,
+    stepNodes,
+    stepEdge: step?.edgeId,
+    bounds: framed.width > 1 ? framed : null,
+  };
+}
+
 /** The triangle at an edge's end, pointing along its last segment. */
 function arrowPoints(edge: GraphEdge): string | null {
   const points = edge.points ?? [];
@@ -135,6 +201,7 @@ function touchDistance(event: GestureResponderEvent): number {
 
 export function SubsystemGraphView({
   graph,
+  focus,
   selectedId,
   onSelect,
   onToggleFrame,
@@ -165,22 +232,57 @@ export function SubsystemGraphView({
     [scale, translateX, translateY],
   );
 
-  const fit = useCallback(
-    (size: { width: number; height: number }) => {
+  /** Move the camera so `rect` fills the view, gliding there when `animate`. */
+  const frame = useCallback(
+    (
+      size: { width: number; height: number },
+      rect: Bounds,
+      animate: boolean,
+    ) => {
+      const margin = Math.min(MARGIN, size.width * 0.06);
       const fitted = Math.min(
-        (size.width - MARGIN * 2) / bounds.width,
-        (size.height - MARGIN * 2) / bounds.height,
+        (size.width - margin * 2) / rect.width,
+        (size.height - margin * 2) / rect.height,
         1,
       );
       const next = Math.max(MIN_SCALE, fitted);
-      apply({
+      const target = {
         scale: next,
-        x: (size.width - bounds.width * next) / 2 - bounds.x * next,
-        y: (size.height - bounds.height * next) / 2 - bounds.y * next,
-      });
+        x: (size.width - rect.width * next) / 2 - rect.x * next,
+        y: (size.height - rect.height * next) / 2 - rect.y * next,
+      };
+      if (!animate) {
+        apply(target);
+        return;
+      }
+      camera.current = target;
+      const glide = (value: Animated.Value, toValue: number) =>
+        Animated.timing(value, {
+          toValue,
+          duration: 450,
+          easing: Easing.inOut(Easing.cubic),
+          useNativeDriver: false,
+        });
+      Animated.parallel([
+        glide(scale, target.scale),
+        glide(translateX, target.x),
+        glide(translateY, target.y),
+      ]).start();
     },
-    [apply, bounds],
+    [apply, scale, translateX, translateY],
   );
+
+  const focused = useMemo(() => resolveFocus(graph, focus), [graph, focus]);
+  const focusBounds = focused?.bounds ?? bounds;
+
+  // Frame the focus whenever it or the view's size changes. The first framing
+  // is immediate, so the graph does not fly in from the corner.
+  const framedOnce = useRef(false);
+  useEffect(() => {
+    if (!viewport) return;
+    frame(viewport, focusBounds, framedOnce.current);
+    framedOnce.current = true;
+  }, [frame, viewport, focusBounds]);
 
   /** Zoom by `factor`, keeping the point under (`focusX`, `focusY`) still. */
   const zoomAt = useCallback(
@@ -260,9 +362,36 @@ export function SubsystemGraphView({
     containerRef.current?.measureInWindow((x, y) => {
       origin.current = { x, y };
     });
-    setViewport({ width, height });
-    fit({ width, height });
+    setViewport((current) =>
+      current?.width === width && current.height === height
+        ? current
+        : { width, height },
+    );
   };
+
+  /** How strongly to draw a node or edge, given the focus. */
+  const emphasis = (inStep: boolean, inTrail: boolean): number => {
+    if (!focused) return 1;
+    if (focused.stepNodes) {
+      return inStep ? 1 : inTrail ? TRAIL_OPACITY : OUTSIDE_OPACITY;
+    }
+    return inTrail ? 1 : OUTSIDE_OPACITY;
+  };
+  const nodeEmphasis = (id: string) =>
+    emphasis(
+      focused?.stepNodes?.has(id) ?? false,
+      focused?.trailNodes.has(id) ?? false,
+    );
+  const edgeEmphasis = (id: string) =>
+    emphasis(focused?.stepEdge === id, focused?.trailEdges.has(id) ?? false);
+  /** A frame is as strong as the strongest node inside it. */
+  const frameEmphasis = (id: string) =>
+    Math.max(
+      nodeEmphasis(id),
+      ...graph.nodes
+        .filter((node) => node.parentId === id)
+        .map((node) => nodeEmphasis(node.id)),
+    );
 
   const surface = theme.colors.backgroundSecondary ?? theme.colors.background;
   const muted = theme.colors.textMuted ?? theme.colors.textSecondary;
@@ -290,6 +419,7 @@ export function SubsystemGraphView({
           borderRadius: frame.radius,
           borderColor: frame.color,
           borderStyle: frame.dashed ? "dashed" : "solid",
+          opacity: frameEmphasis(frame.id),
           backgroundColor: frame.frame === "card" ? surface : "transparent",
         },
       ]}
@@ -430,7 +560,7 @@ export function SubsystemGraphView({
           {graph.edges.map((edge) => {
             const arrow = arrowPoints(edge);
             return (
-              <React.Fragment key={edge.id}>
+              <G key={edge.id} opacity={edgeEmphasis(edge.id)}>
                 <Path
                   d={edge.path}
                   fill="none"
@@ -439,7 +569,7 @@ export function SubsystemGraphView({
                   strokeDasharray={edge.dashed ? "6 4" : undefined}
                 />
                 {arrow ? <Polygon points={arrow} fill={edge.color} /> : null}
-              </React.Fragment>
+              </G>
             );
           })}
         </Svg>
@@ -462,6 +592,7 @@ export function SubsystemGraphView({
                   height: node.height,
                   borderRadius: external ? 0 : 8,
                   borderColor: node.color,
+                  opacity: nodeEmphasis(node.id),
                   borderWidth: selected ? 4 : 2,
                   // The thicker selected border must not push the content in.
                   paddingTop: selected ? 12 : 14,
@@ -537,6 +668,7 @@ export function SubsystemGraphView({
                 top: edge.labelY - LABEL_HEIGHT / 2,
                 borderColor: edge.color,
                 backgroundColor: surface,
+                opacity: edgeEmphasis(edge.id),
               },
             ]}
           >
@@ -544,7 +676,9 @@ export function SubsystemGraphView({
               style={[styles.edgeLabelText, { color: edge.color }]}
               numberOfLines={1}
             >
-              {edge.label}
+              {focused?.trailEdges.has(edge.id)
+                ? `${focused.trailEdges.get(edge.id)?.join(", ")}: ${edge.label}`
+                : edge.label}
             </Text>
           </View>
         ))}
@@ -572,7 +706,11 @@ export function SubsystemGraphView({
                 viewport &&
                 zoomAt(0.8, viewport.width / 2, viewport.height / 2),
             ],
-            ["⤢", "Fit to screen", () => viewport && fit(viewport)],
+            [
+              "⤢",
+              "Fit to screen",
+              () => viewport && frame(viewport, bounds, true),
+            ],
           ] as const
         ).map(([glyph, label, onPress]) => (
           <Pressable

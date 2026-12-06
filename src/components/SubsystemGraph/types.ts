@@ -74,8 +74,37 @@ export interface GraphEdge {
   labelY: number;
 }
 
+/** One hop of a trail: `from` reaches `to` by `mechanism`. */
+export interface GraphTrailStep {
+  from: string;
+  to: string;
+  fromName: string;
+  toName: string;
+  mechanism: string;
+  /** The author's sentence on what this hop does. */
+  annotation?: string;
+  symbol?: string;
+  /** The drawn edge that carries this step. Steps of different trails can share one. */
+  edgeId: string;
+}
+
+/** A named runtime path through the model, as ordered steps. */
+export interface GraphTrail {
+  id: string;
+  title: string;
+  steps: GraphTrailStep[];
+}
+
+/** What the graph is showing: a whole trail, or one step of it. */
+export interface GraphFocus {
+  trailId: string;
+  /** Leave out to frame the whole trail. */
+  stepIndex?: number;
+}
+
 export interface LaidOutSubsystemGraph {
   name: string;
   nodes: GraphNode[];
   edges: GraphEdge[];
+  trails?: GraphTrail[];
 }

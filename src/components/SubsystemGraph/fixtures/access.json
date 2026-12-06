@@ -154,8 +154,8 @@
    "height": 96,
    "parentId": "process:principal-studio/host",
    "construct": "store",
-   "color": "#ffab16",
-   "primaryColor": "#ffab16",
+   "color": "#69b1ff",
+   "primaryColor": "#69b1ff",
    "primaryLabel": "STORE",
    "name": "Graph Store",
    "badges": []
@@ -783,6 +783,176 @@
    "label": "calls",
    "labelX": 3882,
    "labelY": 351
+  }
+ ],
+ "trails": [
+  {
+   "id": "story-steps",
+   "title": "Story steps",
+   "steps": [
+    {
+     "from": "agents",
+     "to": "http-entry",
+     "fromName": "agent clients",
+     "toName": "handleSubsystemModelRequest()",
+     "mechanism": "calls",
+     "symbol": "agents",
+     "edgeId": "agents--calls-->http-entry"
+    },
+    {
+     "from": "http-entry",
+     "to": "create",
+     "fromName": "handleSubsystemModelRequest()",
+     "toName": "createSubsystemModel()",
+     "mechanism": "calls",
+     "symbol": "http-entry",
+     "edgeId": "http-entry--calls-->create"
+    },
+    {
+     "from": "http-entry",
+     "to": "update",
+     "fromName": "handleSubsystemModelRequest()",
+     "toName": "updateSubsystemModel()",
+     "mechanism": "calls",
+     "symbol": "http-entry",
+     "edgeId": "http-entry--calls-->update"
+    },
+    {
+     "from": "http-entry",
+     "to": "delete",
+     "fromName": "handleSubsystemModelRequest()",
+     "toName": "deleteSubsystemModel()",
+     "mechanism": "calls",
+     "symbol": "http-entry",
+     "edgeId": "http-entry--calls-->delete"
+    },
+    {
+     "from": "http-entry",
+     "to": "get",
+     "fromName": "handleSubsystemModelRequest()",
+     "toName": "getSubsystemModel()",
+     "mechanism": "calls",
+     "symbol": "http-entry",
+     "edgeId": "http-entry--calls-->get"
+    },
+    {
+     "from": "create",
+     "to": "store",
+     "fromName": "createSubsystemModel()",
+     "toName": "Graph Store",
+     "mechanism": "writes",
+     "symbol": "create",
+     "edgeId": "create--writes-->store"
+    },
+    {
+     "from": "update",
+     "to": "store",
+     "fromName": "updateSubsystemModel()",
+     "toName": "Graph Store",
+     "mechanism": "writes",
+     "symbol": "update",
+     "edgeId": "update--writes-->store"
+    },
+    {
+     "from": "delete",
+     "to": "store",
+     "fromName": "deleteSubsystemModel()",
+     "toName": "Graph Store",
+     "mechanism": "writes",
+     "symbol": "delete",
+     "edgeId": "delete--writes-->store"
+    },
+    {
+     "from": "get",
+     "to": "store",
+     "fromName": "getSubsystemModel()",
+     "toName": "Graph Store",
+     "mechanism": "reads",
+     "symbol": "get",
+     "edgeId": "get--reads-->store"
+    },
+    {
+     "from": "watcher",
+     "to": "store",
+     "fromName": "startSubsystemModelDirWatcher()",
+     "toName": "Graph Store",
+     "mechanism": "watches",
+     "symbol": "watcher",
+     "edgeId": "watcher--watches-->store"
+    },
+    {
+     "from": "store",
+     "to": "broadcast",
+     "fromName": "Graph Store",
+     "toName": "broadcastSubsystemModelChanged()",
+     "mechanism": "produces",
+     "symbol": "store",
+     "edgeId": "store--produces-->broadcast"
+    },
+    {
+     "from": "broadcast",
+     "to": "ipc-entry",
+     "fromName": "broadcastSubsystemModelChanged()",
+     "toName": "StudioMessages {}",
+     "mechanism": "feeds",
+     "symbol": "broadcast",
+     "edgeId": "broadcast--feeds-->ipc-entry"
+    },
+    {
+     "from": "ipc-entry",
+     "to": "subs",
+     "fromName": "StudioMessages {}",
+     "toName": "subsystemModelChangeSubscribers()",
+     "mechanism": "feeds",
+     "symbol": "ipc-entry",
+     "edgeId": "ipc-entry--feeds-->subs"
+    },
+    {
+     "from": "subs",
+     "to": "open-view",
+     "fromName": "subsystemModelChangeSubscribers()",
+     "toName": "SubsystemModelView()",
+     "mechanism": "feeds",
+     "symbol": "subs",
+     "edgeId": "subs--feeds-->open-view"
+    },
+    {
+     "from": "subs",
+     "to": "list-view",
+     "fromName": "subsystemModelChangeSubscribers()",
+     "toName": "SubsystemModelsView()",
+     "mechanism": "feeds",
+     "symbol": "subs",
+     "edgeId": "subs--feeds-->list-view"
+    },
+    {
+     "from": "open-view",
+     "to": "ipc-entry",
+     "fromName": "SubsystemModelView()",
+     "toName": "StudioMessages {}",
+     "mechanism": "calls",
+     "symbol": "open-view",
+     "edgeId": "open-view--calls-->ipc-entry"
+    },
+    {
+     "from": "list-view",
+     "to": "ipc-entry",
+     "fromName": "SubsystemModelsView()",
+     "toName": "StudioMessages {}",
+     "mechanism": "calls",
+     "symbol": "list-view",
+     "edgeId": "list-view--calls-->ipc-entry"
+    },
+    {
+     "from": "avatars",
+     "to": "github",
+     "fromName": "resolveAuthorAvatars()",
+     "toName": "api.github.com",
+     "mechanism": "calls",
+     "symbol": "avatars",
+     "edgeId": "avatars--calls-->github"
+    }
+   ]
   }
  ]
 }

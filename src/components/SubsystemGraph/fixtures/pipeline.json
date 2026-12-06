@@ -9,8 +9,8 @@
    "width": 236,
    "height": 96,
    "construct": "type_alias",
-   "color": "#69b1ff",
-   "primaryColor": "#69b1ff",
+   "color": "#68cdf2",
+   "primaryColor": "#68cdf2",
    "primaryLabel": "TYPE ALIAS",
    "name": "Markdown​Content {}",
    "badges": []
@@ -23,8 +23,8 @@
    "width": 236,
    "height": 101,
    "construct": "class",
-   "color": "#d15474",
-   "primaryColor": "#d15474",
+   "color": "#d568ea",
+   "primaryColor": "#d568ea",
    "primaryLabel": "CLASS",
    "name": "Industry​Markdown​Slide",
    "badges": []
@@ -37,8 +37,8 @@
    "width": 220,
    "height": 96,
    "construct": "type_alias",
-   "color": "#69b1ff",
-   "primaryColor": "#69b1ff",
+   "color": "#68cdf2",
+   "primaryColor": "#68cdf2",
    "primaryLabel": "TYPE ALIAS",
    "name": "Mermaid​Chunk {}",
    "badges": []
@@ -51,8 +51,8 @@
    "width": 276,
    "height": 101,
    "construct": "class",
-   "color": "#d15474",
-   "primaryColor": "#d15474",
+   "color": "#d568ea",
+   "primaryColor": "#d568ea",
    "primaryLabel": "CLASS",
    "name": "Industry​Lazy​Mermaid​Diagram",
    "badges": []
@@ -65,8 +65,8 @@
    "width": 244,
    "height": 101,
    "construct": "class",
-   "color": "#d15474",
-   "primaryColor": "#d15474",
+   "color": "#d568ea",
+   "primaryColor": "#d568ea",
    "primaryLabel": "CLASS",
    "name": "Industry​Mermaid​Diagram",
    "badges": []
@@ -191,6 +191,59 @@
    "label": "uses",
    "labelX": 2430,
    "labelY": 63
+  }
+ ],
+ "trails": [
+  {
+   "id": "story-steps",
+   "title": "Story steps",
+   "steps": [
+    {
+     "from": "input",
+     "to": "slide",
+     "fromName": "MarkdownContent {}",
+     "toName": "IndustryMarkdownSlide",
+     "mechanism": "feeds",
+     "symbol": "input",
+     "edgeId": "input--feeds-->slide"
+    },
+    {
+     "from": "slide",
+     "to": "chunk",
+     "fromName": "IndustryMarkdownSlide",
+     "toName": "MermaidChunk {}",
+     "mechanism": "produces",
+     "symbol": "slide",
+     "edgeId": "slide--produces-->chunk"
+    },
+    {
+     "from": "chunk",
+     "to": "lazy",
+     "fromName": "MermaidChunk {}",
+     "toName": "IndustryLazyMermaidDiagram",
+     "mechanism": "feeds",
+     "symbol": "chunk",
+     "edgeId": "chunk--feeds-->lazy"
+    },
+    {
+     "from": "lazy",
+     "to": "diagram",
+     "fromName": "IndustryLazyMermaidDiagram",
+     "toName": "IndustryMermaidDiagram",
+     "mechanism": "uses",
+     "symbol": "lazy",
+     "edgeId": "lazy--uses-->diagram"
+    },
+    {
+     "from": "diagram",
+     "to": "helpers",
+     "fromName": "IndustryMermaidDiagram",
+     "toName": "beautifulMermaid()",
+     "mechanism": "uses",
+     "symbol": "diagram",
+     "edgeId": "diagram--uses-->helpers"
+    }
+   ]
   }
  ]
 }

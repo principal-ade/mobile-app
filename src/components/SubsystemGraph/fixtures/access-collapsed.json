@@ -179,5 +179,175 @@
    "labelX": 1150,
    "labelY": 243
   }
+ ],
+ "trails": [
+  {
+   "id": "story-steps",
+   "title": "Story steps",
+   "steps": [
+    {
+     "from": "agents",
+     "to": "http-entry",
+     "fromName": "agent clients",
+     "toName": "http-entry",
+     "mechanism": "calls",
+     "symbol": "agents",
+     "edgeId": "agents--calls-->http-entry"
+    },
+    {
+     "from": "http-entry",
+     "to": "create",
+     "fromName": "http-entry",
+     "toName": "create",
+     "mechanism": "calls",
+     "symbol": "http-entry",
+     "edgeId": "http-entry--calls-->create"
+    },
+    {
+     "from": "http-entry",
+     "to": "update",
+     "fromName": "http-entry",
+     "toName": "update",
+     "mechanism": "calls",
+     "symbol": "http-entry",
+     "edgeId": "http-entry--calls-->update"
+    },
+    {
+     "from": "http-entry",
+     "to": "delete",
+     "fromName": "http-entry",
+     "toName": "delete",
+     "mechanism": "calls",
+     "symbol": "http-entry",
+     "edgeId": "http-entry--calls-->delete"
+    },
+    {
+     "from": "http-entry",
+     "to": "get",
+     "fromName": "http-entry",
+     "toName": "get",
+     "mechanism": "calls",
+     "symbol": "http-entry",
+     "edgeId": "http-entry--calls-->get"
+    },
+    {
+     "from": "create",
+     "to": "store",
+     "fromName": "create",
+     "toName": "store",
+     "mechanism": "writes",
+     "symbol": "create",
+     "edgeId": "create--writes-->store"
+    },
+    {
+     "from": "update",
+     "to": "store",
+     "fromName": "update",
+     "toName": "store",
+     "mechanism": "writes",
+     "symbol": "update",
+     "edgeId": "update--writes-->store"
+    },
+    {
+     "from": "delete",
+     "to": "store",
+     "fromName": "delete",
+     "toName": "store",
+     "mechanism": "writes",
+     "symbol": "delete",
+     "edgeId": "delete--writes-->store"
+    },
+    {
+     "from": "get",
+     "to": "store",
+     "fromName": "get",
+     "toName": "store",
+     "mechanism": "reads",
+     "symbol": "get",
+     "edgeId": "get--reads-->store"
+    },
+    {
+     "from": "watcher",
+     "to": "store",
+     "fromName": "watcher",
+     "toName": "store",
+     "mechanism": "watches",
+     "symbol": "watcher",
+     "edgeId": "watcher--watches-->store"
+    },
+    {
+     "from": "store",
+     "to": "broadcast",
+     "fromName": "store",
+     "toName": "broadcast",
+     "mechanism": "produces",
+     "symbol": "store",
+     "edgeId": "store--produces-->broadcast"
+    },
+    {
+     "from": "broadcast",
+     "to": "ipc-entry",
+     "fromName": "broadcast",
+     "toName": "ipc-entry",
+     "mechanism": "feeds",
+     "symbol": "broadcast",
+     "edgeId": "broadcast--feeds-->ipc-entry"
+    },
+    {
+     "from": "ipc-entry",
+     "to": "subs",
+     "fromName": "ipc-entry",
+     "toName": "subs",
+     "mechanism": "feeds",
+     "symbol": "ipc-entry",
+     "edgeId": "ipc-entry--feeds-->subs"
+    },
+    {
+     "from": "subs",
+     "to": "open-view",
+     "fromName": "subs",
+     "toName": "open-view",
+     "mechanism": "feeds",
+     "symbol": "subs",
+     "edgeId": "subs--feeds-->open-view"
+    },
+    {
+     "from": "subs",
+     "to": "list-view",
+     "fromName": "subs",
+     "toName": "list-view",
+     "mechanism": "feeds",
+     "symbol": "subs",
+     "edgeId": "subs--feeds-->list-view"
+    },
+    {
+     "from": "open-view",
+     "to": "ipc-entry",
+     "fromName": "open-view",
+     "toName": "ipc-entry",
+     "mechanism": "calls",
+     "symbol": "open-view",
+     "edgeId": "open-view--calls-->ipc-entry"
+    },
+    {
+     "from": "list-view",
+     "to": "ipc-entry",
+     "fromName": "list-view",
+     "toName": "ipc-entry",
+     "mechanism": "calls",
+     "symbol": "list-view",
+     "edgeId": "list-view--calls-->ipc-entry"
+    },
+    {
+     "from": "avatars",
+     "to": "github",
+     "fromName": "avatars",
+     "toName": "api.github.com",
+     "mechanism": "calls",
+     "symbol": "avatars",
+     "edgeId": "avatars--calls-->github"
+    }
+   ]
+  }
  ]
 }

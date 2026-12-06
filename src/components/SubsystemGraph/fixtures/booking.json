@@ -1,0 +1,215 @@
+{
+ "name": "booking",
+ "nodes": [
+  {
+   "id": "process:booking-web/server",
+   "type": "subsystem-group",
+   "x": 485,
+   "y": 12,
+   "width": 740,
+   "height": 232,
+   "frame": "card",
+   "collapsed": false,
+   "color": "#ff6b35",
+   "label": "booking-web/server",
+   "topLabel": "APPLICATION",
+   "icon": "AppWindow",
+   "dashed": false,
+   "radius": 4,
+   "count": 2
+  },
+  {
+   "id": "ui",
+   "type": "subsystem-component",
+   "x": 12,
+   "y": 112,
+   "width": 200,
+   "height": 96,
+   "construct": "function",
+   "color": "#5ecc71",
+   "primaryColor": "#5ecc71",
+   "primaryLabel": "FUNCTION",
+   "name": "Booking​Page()",
+   "badges": []
+  },
+  {
+   "id": "api",
+   "type": "subsystem-component",
+   "x": 521,
+   "y": 112,
+   "width": 200,
+   "height": 96,
+   "parentId": "process:booking-web/server",
+   "construct": "function",
+   "color": "#5ecc71",
+   "primaryColor": "#5ecc71",
+   "primaryLabel": "FUNCTION",
+   "name": "checkout​Api()",
+   "badges": []
+  },
+  {
+   "id": "store",
+   "type": "subsystem-component",
+   "x": 989,
+   "y": 112,
+   "width": 200,
+   "height": 96,
+   "parentId": "process:booking-web/server",
+   "construct": "class",
+   "color": "#d568ea",
+   "primaryColor": "#d568ea",
+   "primaryLabel": "CLASS",
+   "name": "Booking​Store",
+   "badges": []
+  },
+  {
+   "id": "mailer",
+   "type": "subsystem-component",
+   "x": 1498,
+   "y": 104,
+   "width": 200,
+   "height": 112,
+   "construct": "external",
+   "color": "#929292",
+   "primaryColor": "#929292",
+   "primaryLabel": "EXTERNAL",
+   "name": "Mailer",
+   "badges": [
+    {
+     "label": "service",
+     "color": "#0893d2",
+     "icon": "service"
+    }
+   ]
+  }
+ ],
+ "edges": [
+  {
+   "id": "ui--calls-->api",
+   "source": "ui",
+   "target": "api",
+   "points": [
+    {
+     "x": 212,
+     "y": 160
+    },
+    {
+     "x": 519,
+     "y": 160
+    }
+   ],
+   "path": "M 212 160 L 519 160",
+   "color": "#22c55e",
+   "dashed": false,
+   "label": "calls",
+   "labelX": 346,
+   "labelY": 160
+  },
+  {
+   "id": "api--writes-->store",
+   "source": "api",
+   "target": "store",
+   "points": [
+    {
+     "x": 721,
+     "y": 160
+    },
+    {
+     "x": 987,
+     "y": 160
+    }
+   ],
+   "path": "M 721 160 L 987 160",
+   "color": "#e8853a",
+   "dashed": false,
+   "label": "writes",
+   "labelX": 855,
+   "labelY": 160
+  },
+  {
+   "id": "store--produces-->mailer",
+   "source": "store",
+   "target": "mailer",
+   "points": [
+    {
+     "x": 1189,
+     "y": 160
+    },
+    {
+     "x": 1496,
+     "y": 160
+    }
+   ],
+   "path": "M 1189 160 L 1496 160",
+   "color": "#a78bfa",
+   "dashed": false,
+   "label": "produces",
+   "labelX": 1364,
+   "labelY": 160
+  }
+ ],
+ "trails": [
+  {
+   "id": "wt-book",
+   "title": "Book a slot",
+   "steps": [
+    {
+     "from": "ui",
+     "to": "api",
+     "fromName": "BookingPage()",
+     "toName": "checkoutApi()",
+     "mechanism": "calls",
+     "annotation": "Submit hands the picked slot to the API.",
+     "symbol": "BookingPage.submit",
+     "edgeId": "ui--calls-->api"
+    },
+    {
+     "from": "api",
+     "to": "store",
+     "fromName": "checkoutApi()",
+     "toName": "BookingStore",
+     "mechanism": "writes",
+     "annotation": "The API writes the booking into the store.",
+     "symbol": "checkoutApi.book",
+     "edgeId": "api--writes-->store"
+    },
+    {
+     "from": "store",
+     "to": "mailer",
+     "fromName": "BookingStore",
+     "toName": "Mailer",
+     "mechanism": "produces",
+     "annotation": "The stored booking triggers the confirmation email.",
+     "symbol": "BookingStore.confirm",
+     "edgeId": "store--produces-->mailer"
+    }
+   ]
+  },
+  {
+   "id": "wt-cancel",
+   "title": "Cancel a booking",
+   "steps": [
+    {
+     "from": "ui",
+     "to": "api",
+     "fromName": "BookingPage()",
+     "toName": "checkoutApi()",
+     "mechanism": "calls",
+     "annotation": "Cancel sends the booking id to the API.",
+     "symbol": "BookingPage.cancel",
+     "edgeId": "ui--calls-->api"
+    },
+    {
+     "from": "api",
+     "to": "store",
+     "fromName": "checkoutApi()",
+     "toName": "BookingStore",
+     "mechanism": "writes",
+     "annotation": "The API marks the stored booking cancelled.",
+     "symbol": "checkoutApi.cancel",
+     "edgeId": "api--writes-->store"
+    }
+   ]
+  }
+ ]
+}
