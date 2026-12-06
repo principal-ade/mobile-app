@@ -36,6 +36,10 @@ interface SubsystemDockProps {
   onToggleCollapsed: () => void;
   /** Height of the graph while open. */
   graphHeight?: number;
+  /** Which edge meets the thread: the dock sits above it (`bottom`) or under it (`top`). */
+  edge?: "top" | "bottom";
+  /** Something small to float at the graph's bottom right, such as a reply button. */
+  accessory?: React.ReactNode;
 }
 
 /** Height of the dock when folded to one row. */
@@ -51,6 +55,8 @@ export function SubsystemDock({
   collapsed,
   onToggleCollapsed,
   graphHeight = 300,
+  edge = "bottom",
+  accessory,
 }: SubsystemDockProps) {
   const { theme } = useTheme();
   const step: GuideStep | undefined = steps[activeIndex];
@@ -107,8 +113,9 @@ export function SubsystemDock({
       style={{
         height,
         overflow: "hidden",
-        borderBottomWidth: 1,
-        borderBottomColor: theme.colors.border,
+        borderColor: theme.colors.border,
+        borderBottomWidth: edge === "bottom" ? 1 : 0,
+        borderTopWidth: edge === "top" ? 1 : 0,
       }}
     >
       <Animated.View
@@ -180,6 +187,11 @@ export function SubsystemDock({
             </View>
           </View>
         ) : null}
+        {accessory ? (
+          <View style={styles.accessory} pointerEvents="box-none">
+            {accessory}
+          </View>
+        ) : null}
       </Animated.View>
       <Animated.View
         pointerEvents={collapsed ? "auto" : "none"}
@@ -239,6 +251,7 @@ const styles = StyleSheet.create({
   },
   pillText: { fontSize: 13, fontWeight: "600" },
   dot: { width: 7, height: 7, borderRadius: 4 },
+  accessory: { position: "absolute", right: 10, bottom: 8 },
   bottom: {
     position: "absolute",
     left: 0,

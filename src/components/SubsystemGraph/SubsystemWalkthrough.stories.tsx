@@ -1,6 +1,13 @@
 import type { Meta, StoryObj } from "@storybook/react-native-web-vite";
 import React, { useEffect, useRef, useState } from "react";
-import { Pressable, ScrollView, Text, View } from "react-native";
+import {
+  Animated,
+  Easing,
+  Pressable,
+  ScrollView,
+  Text,
+  View,
+} from "react-native";
 import { useTheme } from "@principal-ade/industry-theme";
 
 import { useAgentWalkthrough } from "./agentWalkthrough";
@@ -256,7 +263,7 @@ const PHONE_SCRIPT: (ScriptEvent & { wait: number })[] = [
 ];
 
 /** Phone: the model docks above the thread, and the conversation drives it. */
-function PhoneChat() {
+function PhoneChat({ below = false }: { below?: boolean }) {
   const { theme } = useTheme();
   const { state, handleToolCall, goTo, reset } = useAgentWalkthrough();
   const [played, setPlayed] = useState(0);
@@ -266,6 +273,19 @@ function PhoneChat() {
     (ScriptEvent | { kind: "stop"; index: number })[]
   >([]);
   const byHand = useRef(false);
+  // With the model under the thread, the composer shrinks to a button on the
+  // graph until the person asks for it.
+  const [composerOpen, setComposerOpen] = useState(false);
+  const composerShown = !(below && state.open && !collapsed) || composerOpen;
+  const composer = useRef(new Animated.Value(1)).current;
+  useEffect(() => {
+    Animated.timing(composer, {
+      toValue: composerShown ? 1 : 0,
+      duration: 260,
+      easing: Easing.out(Easing.cubic),
+      useNativeDriver: false,
+    }).start();
+  }, [composer, composerShown]);
   const thread = useRef<ScrollView>(null);
 
   useEffect(() => {
@@ -295,6 +315,46 @@ function PhoneChat() {
   };
 
   const surface = theme.colors.backgroundSecondary;
+  const dock = state.open ? (
+    <SubsystemDock
+      graph={TALL_GRAPH}
+      title="Booking model"
+      steps={state.steps}
+      activeIndex={state.activeIndex}
+      onChangeIndex={stepTo}
+      following={state.following}
+      collapsed={collapsed}
+      onToggleCollapsed={() => setCollapsed((value) => !value)}
+      edge={below ? "top" : "bottom"}
+      accessory={
+        below && !composerOpen ? (
+          <Pressable
+            onPress={() => setComposerOpen(true)}
+            accessibilityRole="button"
+            accessibilityLabel="Write a message"
+            style={{
+              width: 44,
+              height: 44,
+              borderRadius: 22,
+              alignItems: "center",
+              justifyContent: "center",
+              backgroundColor: theme.colors.primary,
+            }}
+          >
+            <Text
+              style={{
+                color: theme.colors.background,
+                fontSize: 20,
+                fontWeight: "700",
+              }}
+            >
+              ✎
+            </Text>
+          </Pressable>
+        ) : undefined
+      }
+    />
+  ) : null;
   return (
     <View
       style={{
@@ -322,6 +382,7 @@ function PhoneChat() {
             reset();
             setLog([]);
             setCollapsed(false);
+            setComposerOpen(false);
             setPlayed(0);
           }}
         >
@@ -337,23 +398,13 @@ function PhoneChat() {
         </Pressable>
       </View>
 
-      {state.open ? (
-        <SubsystemDock
-          graph={TALL_GRAPH}
-          title="Booking model"
-          steps={state.steps}
-          activeIndex={state.activeIndex}
-          onChangeIndex={stepTo}
-          following={state.following}
-          collapsed={collapsed}
-          onToggleCollapsed={() => setCollapsed((value) => !value)}
-        />
-      ) : null}
+      {below ? null : dock}
 
       <ScrollView
         ref={thread}
         style={{ flex: 1 }}
         contentContainerStyle={{ padding: 14, gap: 10 }}
+        onLayout={() => thread.current?.scrollToEnd({ animated: false })}
         onContentSizeChange={() =>
           thread.current?.scrollToEnd({ animated: true })
         }
@@ -431,22 +482,51 @@ function PhoneChat() {
         )}
       </ScrollView>
 
-      <View
+      {below ? dock : null}
+
+      <Animated.View
+        pointerEvents={composerShown ? "auto" : "none"}
         style={{
-          margin: 12,
-          height: 46,
-          borderRadius: 23,
-          borderWidth: 1,
-          borderColor: theme.colors.border,
-          backgroundColor: surface,
-          justifyContent: "center",
-          paddingHorizontal: 16,
+          height: composer.interpolate({
+            inputRange: [0, 1],
+            outputRange: [0, 70],
+          }),
+          opacity: composer,
+          overflow: "hidden",
         }}
       >
-        <Text style={{ color: theme.colors.textMuted, fontSize: 16 }}>
-          Message Atlas
-        </Text>
-      </View>
+        <View
+          style={{
+            margin: 12,
+            height: 46,
+            borderRadius: 23,
+            borderWidth: 1,
+            borderColor: theme.colors.border,
+            backgroundColor: surface,
+            flexDirection: "row",
+            alignItems: "center",
+            justifyContent: "space-between",
+            paddingHorizontal: 16,
+          }}
+        >
+          <Text style={{ color: theme.colors.textMuted, fontSize: 16 }}>
+            Message Atlas
+          </Text>
+          {below && composerOpen ? (
+            <Pressable onPress={() => setComposerOpen(false)} hitSlop={10}>
+              <Text
+                style={{
+                  color: theme.colors.accent,
+                  fontSize: 15,
+                  fontWeight: "600",
+                }}
+              >
+                Done
+              </Text>
+            </Pressable>
+          ) : null}
+        </View>
+      </Animated.View>
     </View>
   );
 }
@@ -470,3 +550,9 @@ export const BotDriven: Story = { render: () => <AgentDriven /> };
 
 /** Phone, in a conversation: the model docks above the thread and the Bot moves it as you talk. */
 export const PhoneChatDriven: Story = { render: () => <PhoneChat /> };
+
+/**
+ * Phone, with the model under the thread: it opens where the composer was, and
+ * the composer shrinks to a button on the graph until it is wanted.
+ */
+export const PhoneChatModelBelow: Story = { render: () => <PhoneChat below /> };
