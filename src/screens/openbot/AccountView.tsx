@@ -100,8 +100,8 @@ export function AccountView({
 
       <View style={styles.identity}>
         <FileCityLogoWake
-          width={72}
-          height={72}
+          width={148}
+          height={148}
           primary={theme.colors.primary}
           accent={theme.colors.accent}
           firstAfterMs={600}
@@ -121,8 +121,8 @@ export function AccountView({
           <Text style={[styles.sectionTitle, { color: theme.colors.textSecondary }]}>
             YOUR BOTS
           </Text>
-          <View style={[styles.section, { backgroundColor: theme.colors.surface }]}>
-            {bots.map((bot, index) => (
+          <View style={styles.botGrid}>
+            {bots.map((bot) => (
               <Pressable
                 key={bot.id}
                 disabled={!onOpenBot}
@@ -130,11 +130,9 @@ export function AccountView({
                 accessibilityRole={onOpenBot ? 'button' : undefined}
                 accessibilityLabel={onOpenBot ? `Chat with ${bot.name}` : undefined}
                 style={[
-                  styles.row,
-                  index > 0 && {
-                    borderTopWidth: StyleSheet.hairlineWidth,
-                    borderTopColor: theme.colors.border,
-                  },
+                  styles.botCard,
+                  bots.length === 1 && styles.botCardAlone,
+                  { backgroundColor: theme.colors.surface },
                 ]}
               >
                 {({ pressed }) => (
@@ -143,30 +141,24 @@ export function AccountView({
                     <BotAvatar
                       id={bot.id}
                       name={bot.name}
-                      size={40}
+                      size={96}
                       expression={pressed ? 'happy' : 'neutral'}
                       animated
                       onCard
                     />
-                    <View style={styles.rowText}>
-                      <Text style={[styles.rowTitle, { color: theme.colors.text }]}>
-                        {bot.name}
+                    <Text
+                      style={[styles.botName, { color: theme.colors.text }]}
+                      numberOfLines={1}
+                    >
+                      {bot.name}
+                    </Text>
+                    {bot.description ? (
+                      <Text
+                        style={[styles.botSub, { color: theme.colors.textSecondary }]}
+                        numberOfLines={2}
+                      >
+                        {bot.description}
                       </Text>
-                      {bot.description ? (
-                        <Text
-                          style={[styles.rowSub, { color: theme.colors.textSecondary }]}
-                          numberOfLines={1}
-                        >
-                          {bot.description}
-                        </Text>
-                      ) : null}
-                    </View>
-                    {onOpenBot ? (
-                      <LucideIcon
-                        name="ChevronRight"
-                        size={18}
-                        color={theme.colors.textSecondary}
-                      />
                     ) : null}
                   </>
                 )}
@@ -218,18 +210,44 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
   },
   identity: {
-    flexDirection: 'row',
     alignItems: 'center',
-    gap: 14,
+    gap: 16,
     paddingHorizontal: 20,
-    marginTop: 18,
+    marginTop: 24,
   },
-  identityText: { flex: 1, gap: 2 },
+  identityText: { alignItems: 'center', gap: 4 },
+  botGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 12,
+    paddingHorizontal: 16,
+  },
+  botCard: {
+    flexBasis: '47%',
+    flexGrow: 1,
+    maxWidth: '48.5%',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 12,
+    paddingVertical: 18,
+    borderRadius: 16,
+  },
+  botCardAlone: { maxWidth: '100%' },
+  botName: {
+    fontSize: 17,
+    fontWeight: '600',
+    marginTop: 6,
+  },
+  botSub: {
+    fontSize: 13,
+    lineHeight: 18,
+    textAlign: 'center',
+  },
   name: {
-    fontSize: 18,
+    fontSize: 22,
     fontWeight: '600',
   },
-  email: { fontSize: 14 },
+  email: { fontSize: 15 },
   sectionTitle: {
     fontSize: 12,
     fontWeight: '600',
