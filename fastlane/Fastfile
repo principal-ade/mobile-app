@@ -1,0 +1,54 @@
+# App Store listing automation. Builds and binary uploads stay with EAS
+# (`npm run deploy:testflight`); these lanes only touch the listing.
+#
+#   npm run screenshots                  # render fastlane/screenshots from Storybook
+#   bundle exec fastlane ios upload_screenshots
+#   bundle exec fastlane ios upload_metadata
+#
+# Both lanes write to the editable App Store version matching `expo.version`
+# in app.json (creating it if App Store Connect does not have one yet). They
+# never submit for review.
+#
+# Sign-in is an App Store Connect API key, from the environment:
+#   ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_PATH (path to the .p8 file)
+
+require "json"
+
+default_platform(:ios)
+
+platform :ios do
+  def app_version
+    JSON.parse(File.read(File.expand_path("../app.json", __dir__))).dig("expo", "version")
+  end
+
+  def api_key
+    app_store_connect_api_key(
+      key_id: ENV.fetch("ASC_KEY_ID"),
+      issuer_id: ENV.fetch("ASC_ISSUER_ID"),
+      key_filepath: ENV.fetch("ASC_KEY_PATH"),
+    )
+  end
+
+  def listing(**options)
+    deliver(
+      {
+        api_key: api_key,
+        app_version: app_version,
+        skip_binary_upload: true,
+        submit_for_review: false,
+        run_precheck_before_submit: false,
+        force: true, # no HTML preview prompt, so this runs unattended
+      }.merge(options),
+    )
+  end
+
+  desc "Replace the listing's screenshots with fastlane/screenshots"
+  lane :upload_screenshots do
+    listing(skip_metadata: true, overwrite_screenshots: true)
+  end
+
+  desc "Update the listing text from fastlane/metadata"
+  lane :upload_metadata do
+    listing(skip_screenshots: true)
+  end
+end

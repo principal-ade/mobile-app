@@ -11,7 +11,12 @@ import { useTheme } from '@principal-ade/industry-theme';
 import { Renderer, useMarkdown } from 'react-native-marked';
 import type { MarkedStyles } from 'react-native-marked';
 
-const MONO = Platform.select({ ios: 'Menlo', android: 'monospace', default: 'monospace' });
+// The web default names Menlo first so Storybook and the store screenshots match iOS.
+const MONO = Platform.select({
+  ios: 'Menlo',
+  android: 'monospace',
+  default: 'Menlo, monospace',
+});
 
 export function BotMarkdown({ children }: { children: string }) {
   const { theme } = useTheme();

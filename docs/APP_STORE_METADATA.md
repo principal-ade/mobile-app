@@ -1,5 +1,9 @@
 # App Store Metadata
 
+> Superseded: this describes the earlier GitHub activity app. The current listing
+> text lives in `fastlane/metadata/en-US/` and is uploaded with
+> `bundle exec fastlane ios upload_metadata` (see `APP_STORE_SCREENSHOTS.md`).
+
 ## App Name
 Principal AI
 
