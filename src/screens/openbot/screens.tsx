@@ -22,6 +22,7 @@ import { ChatView } from './ChatView';
 import { ConnectGitHubGate } from './ConnectGitHubGate';
 import { ConversationsView } from './ConversationsView';
 import { SignInView } from './SignInView';
+import type { OpenBotBot } from './types';
 
 type RootNavigation = NavigationProp<RootStackParamList>;
 
@@ -145,14 +146,15 @@ export const RecentGateScreen = gate(
 );
 
 export function AccountScreen() {
+  const navigation = useNavigation<RootNavigation>();
   const { signOut: signOutOfApp } = useOpenBot();
   const { user, signIn, signOut: disconnectGitHub } = useAuth();
-  const [botCount, setBotCount] = useState(0);
+  const [bots, setBots] = useState<OpenBotBot[]>([]);
 
   useEffect(() => {
     let alive = true;
     listBots()
-      .then((bots) => alive && setBotCount(bots.length))
+      .then((granted) => alive && setBots(granted))
       .catch(() => undefined);
     return () => {
       alive = false;
@@ -161,7 +163,14 @@ export function AccountScreen() {
 
   return (
     <AccountView
-      botCount={botCount}
+      bots={bots}
+      onOpenBot={(bot) =>
+        navigation.navigate('ChatThread', {
+          agentId: bot.id,
+          botName: bot.name,
+          botDescription: bot.description,
+        })
+      }
       {...(trailsEnabled
         ? {
             github: user ? { login: user.login, avatarUrl: user.avatar_url } : null,

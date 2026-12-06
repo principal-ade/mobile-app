@@ -283,7 +283,8 @@ function Prototype() {
         ) : tab === 'You' ? (
           <AccountView
             account={ACCOUNT}
-            botCount={BOTS.length}
+            bots={BOTS}
+            onOpenBot={(bot) => setOpenBotId(bot.id)}
             github={github}
             onConnectGitHub={() => setGithub(GITHUB)}
             onDisconnectGitHub={() => setGithub(null)}
@@ -424,12 +425,22 @@ export const InboxLocked: Story = {
   ),
 };
 
+/** What the app shows today: no account details from the server, GitHub hidden. */
+export const You: Story = {
+  render: () => (
+    <WithTabs active="You">
+      <AccountView bots={BOTS} onOpenBot={noop} onSignOut={noop} />
+    </WithTabs>
+  ),
+};
+
 export const YouGitHubNotConnected: Story = {
   render: () => (
     <WithTabs active="You">
       <AccountView
         account={ACCOUNT}
-        botCount={BOTS.length}
+        bots={BOTS}
+        onOpenBot={noop}
         github={null}
         onConnectGitHub={noop}
         onDisconnectGitHub={noop}
@@ -444,7 +455,8 @@ export const YouGitHubConnected: Story = {
     <WithTabs active="You">
       <AccountView
         account={ACCOUNT}
-        botCount={BOTS.length}
+        bots={BOTS}
+        onOpenBot={noop}
         github={GITHUB}
         onConnectGitHub={noop}
         onDisconnectGitHub={noop}

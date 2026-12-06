@@ -1,22 +1,27 @@
 /**
- * The "You" tab in the OpenBot-first app: the OpenBot account the person is
- * signed in with, and the optional GitHub connection that unlocks trails.
+ * The "You" tab in the OpenBot-first app: the logo, awake, standing in for the
+ * account; the Bots this app was granted, each with its face; and the optional
+ * GitHub connection that unlocks trails.
  */
 
 import React from 'react';
-import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '@principal-ade/industry-theme';
 
+import { FileCityLogoWake } from '../../components/FileCityLogoWake';
 import { LucideIcon } from '../../components/LucideIcon';
 import type { LucideIconName } from '../../components/LucideIcon';
-import type { GitHubConnection, OpenBotAccount } from './types';
+import { BotAvatar } from './BotAvatar';
+import type { GitHubConnection, OpenBotAccount, OpenBotBot } from './types';
 
 interface AccountViewProps {
   /** Who is signed in, where that is known. OpenBot does not tell a signed-in app yet. */
   account?: OpenBotAccount;
-  /** How many Bots this app was granted at sign-in. */
-  botCount: number;
+  /** The Bots this app was granted at sign-in. */
+  bots: OpenBotBot[];
+  /** Start or continue a chat with one of them. Leave out to make the rows plain. */
+  onOpenBot?: (bot: OpenBotBot) => void;
   /** The GitHub connection, or null when there is none. Leave out to hide the row. */
   github?: GitHubConnection | null;
   onConnectGitHub?: () => void;
@@ -26,7 +31,8 @@ interface AccountViewProps {
 
 export function AccountView({
   account,
-  botCount,
+  bots,
+  onOpenBot,
   github,
   onConnectGitHub,
   onDisconnectGitHub,
@@ -92,44 +98,108 @@ export function AccountView({
     >
       <Text style={[styles.title, { color: theme.colors.text }]}>You</Text>
 
-      {account ? (
-        <View style={styles.identity}>
-          <View style={[styles.avatar, { backgroundColor: theme.colors.surface }]}>
-            <Text style={[styles.avatarText, { color: theme.colors.text }]}>
-              {account.name.charAt(0).toUpperCase()}
-            </Text>
-          </View>
-          <View>
-            <Text style={[styles.name, { color: theme.colors.text }]}>{account.name}</Text>
-            <Text style={[styles.email, { color: theme.colors.textSecondary }]}>
-              {account.email}
-            </Text>
-          </View>
+      <View style={styles.identity}>
+        <FileCityLogoWake
+          width={72}
+          height={72}
+          primary={theme.colors.primary}
+          accent={theme.colors.accent}
+          firstAfterMs={600}
+        />
+        <View style={styles.identityText}>
+          <Text style={[styles.name, { color: theme.colors.text }]} numberOfLines={1}>
+            {account?.name ?? 'Principal AI'}
+          </Text>
+          <Text style={[styles.email, { color: theme.colors.textSecondary }]} numberOfLines={1}>
+            {account?.email ?? 'Signed in'}
+          </Text>
         </View>
+      </View>
+
+      {bots.length > 0 ? (
+        <>
+          <Text style={[styles.sectionTitle, { color: theme.colors.textSecondary }]}>
+            YOUR BOTS
+          </Text>
+          <View style={[styles.section, { backgroundColor: theme.colors.surface }]}>
+            {bots.map((bot, index) => (
+              <Pressable
+                key={bot.id}
+                disabled={!onOpenBot}
+                onPress={() => onOpenBot?.(bot)}
+                accessibilityRole={onOpenBot ? 'button' : undefined}
+                accessibilityLabel={onOpenBot ? `Chat with ${bot.name}` : undefined}
+                style={[
+                  styles.row,
+                  index > 0 && {
+                    borderTopWidth: StyleSheet.hairlineWidth,
+                    borderTopColor: theme.colors.border,
+                  },
+                ]}
+              >
+                {({ pressed }) => (
+                  <>
+                    {/* The face lights up under the finger. */}
+                    <BotAvatar
+                      id={bot.id}
+                      name={bot.name}
+                      size={40}
+                      expression={pressed ? 'happy' : 'neutral'}
+                      animated
+                      onCard
+                    />
+                    <View style={styles.rowText}>
+                      <Text style={[styles.rowTitle, { color: theme.colors.text }]}>
+                        {bot.name}
+                      </Text>
+                      {bot.description ? (
+                        <Text
+                          style={[styles.rowSub, { color: theme.colors.textSecondary }]}
+                          numberOfLines={1}
+                        >
+                          {bot.description}
+                        </Text>
+                      ) : null}
+                    </View>
+                    {onOpenBot ? (
+                      <LucideIcon
+                        name="ChevronRight"
+                        size={18}
+                        color={theme.colors.textSecondary}
+                      />
+                    ) : null}
+                  </>
+                )}
+              </Pressable>
+            ))}
+          </View>
+        </>
       ) : null}
 
-      <Text style={[styles.sectionTitle, { color: theme.colors.textSecondary }]}>CONNECTIONS</Text>
-      <View style={[styles.section, { backgroundColor: theme.colors.surface }]}>
-        {row(
-          'Bot',
-          'Principal AI',
-          `Signed in · ${botCount} ${botCount === 1 ? 'Bot' : 'Bots'}`,
-          undefined,
-          true,
-        )}
-        {github === undefined
-          ? null
-          : github
-            ? row('Github', 'GitHub', `@${github.login}`, {
-                label: 'Disconnect',
-                onPress: () => onDisconnectGitHub?.(),
-              })
-            : row('Github', 'GitHub', 'Unlocks trails', {
-                label: 'Connect',
-                onPress: () => onConnectGitHub?.(),
-                primary: true,
-              })}
-      </View>
+      {github === undefined ? null : (
+        <>
+          <Text style={[styles.sectionTitle, { color: theme.colors.textSecondary }]}>
+            CONNECTIONS
+          </Text>
+          <View style={[styles.section, { backgroundColor: theme.colors.surface }]}>
+            {github
+              ? row(
+                  'Github',
+                  'GitHub',
+                  `@${github.login}`,
+                  { label: 'Disconnect', onPress: () => onDisconnectGitHub?.() },
+                  true,
+                )
+              : row(
+                  'Github',
+                  'GitHub',
+                  'Unlocks trails',
+                  { label: 'Connect', onPress: () => onConnectGitHub?.(), primary: true },
+                  true,
+                )}
+          </View>
+        </>
+      )}
 
       <TouchableOpacity
         style={[styles.signOut, { backgroundColor: theme.colors.surface }]}
@@ -152,19 +222,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 14,
     paddingHorizontal: 20,
-    marginTop: 16,
+    marginTop: 18,
   },
-  avatar: {
-    width: 56,
-    height: 56,
-    borderRadius: 28,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  avatarText: {
-    fontSize: 22,
-    fontWeight: '700',
-  },
+  identityText: { flex: 1, gap: 2 },
   name: {
     fontSize: 18,
     fontWeight: '600',
