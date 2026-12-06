@@ -3,7 +3,7 @@ import Svg, { ClipPath, Defs, G, Polygon, Rect } from 'react-native-svg';
 import { useTheme } from '@principal-ade/industry-theme';
 
 import { computeBotAvatarLayout } from './botAvatarLayout';
-import type { BotAvatarBrow, BotAvatarLayoutOptions } from './botAvatarLayout';
+import type { BotAvatarBrow, BotAvatarLayoutOptions, BotLook } from './botAvatarLayout';
 
 /**
  * React Native port of `FileCityBotAvatar` from the `logo-component`
@@ -14,7 +14,8 @@ import type { BotAvatarBrow, BotAvatarLayoutOptions } from './botAvatarLayout';
  *
  * The web original animates with CSS keyframes and transitions. Here the
  * face is re-rendered on a slow timer instead: a blink every few seconds,
- * and a step every 200ms while `thinking` or `talking`. Brow gradients and
+ * and a step every 200ms while `thinking` or `talking`. Thinking also moves
+ * the eyes, which the web original does not. Brow gradients and
  * the slide between expressions are not ported.
  */
 export interface FileCityBotAvatarProps extends BotAvatarLayoutOptions {
@@ -27,6 +28,9 @@ export interface FileCityBotAvatarProps extends BotAvatarLayoutOptions {
 const BLINK_EVERY_MS = 4600;
 const BLINK_FOR_MS = 140;
 const STEP_MS = 200;
+/** Where the eyes go while thinking, each held for `STEPS_PER_LOOK` steps. */
+const THINKING_LOOKS: BotLook[] = ['up-right', 'up', 'up-left', 'left', 'up-left', 'up', 'up-right', 'right'];
+const STEPS_PER_LOOK = 3;
 
 /** Whether the eyes are shut right now. Each Bot blinks on its own beat, set by its seed. */
 function useBlink(active: boolean, seed: string): boolean {
@@ -96,8 +100,16 @@ export function FileCityBotAvatar({ size = 44, animated = false, ...options }: F
   const shut = useBlink(moving, options.seed ?? '');
   const step = useStep(moving && (expression === 'thinking' || expression === 'talking'));
 
+  // While thinking, the eyes drift across the ceiling and back, so the face is
+  // plainly busy even at header size where the mouth's dots are tiny.
+  const wander =
+    moving && expression === 'thinking' && options.look === undefined
+      ? THINKING_LOOKS[Math.floor(step / STEPS_PER_LOOK) % THINKING_LOOKS.length]
+      : undefined;
+
   const layout = computeBotAvatarLayout({
     ...options,
+    ...(wander ? { look: wander } : {}),
     blink: options.blink ?? shut,
     color: options.color ?? theme.colors.text,
     background: options.background ?? theme.colors.backgroundSecondary,
