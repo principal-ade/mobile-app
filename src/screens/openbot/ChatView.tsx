@@ -35,7 +35,7 @@ import { SubsystemDock } from '../../components/SubsystemGraph/SubsystemDock';
 import { BotMarkdown } from './BotMarkdown';
 import { useBotShowing } from './botShowing';
 import type { BotShowing, OpenShowing } from './botShowing';
-import { clockTime, elapsedLabel } from './types';
+import { awaitedBots, clockTime, elapsedLabel } from './types';
 import type { OpenBotBot, OpenBotMessage } from './types';
 
 /** Closer to the end than this still counts as reading the latest message. */
@@ -48,6 +48,11 @@ interface ChatViewProps {
   isLoading?: boolean;
   onSend: (text: string) => void;
   onRetry?: (message: OpenBotMessage) => void;
+  /**
+   * Other Bots that may answer in this conversation, to put a description to
+   * the name when one does.
+   */
+  experts?: OpenBotBot[];
   /** Open the pending approval where it can be answered. */
   onReviewApproval?: () => void;
   onBack?: () => void;
@@ -79,6 +84,7 @@ export function ChatView({
   isLoading,
   onSend,
   onRetry,
+  experts,
   onReviewApproval,
   onBack,
   initialStop,
@@ -94,6 +100,9 @@ export function ChatView({
   const last = messages[messages.length - 1];
   const lastMine = last?.role === 'user' ? last : undefined;
   const working = lastMine?.state === 'queued' || lastMine?.state === 'running';
+  // The Bot handed the question to another Bot whose answer has not landed yet.
+  const awaited = awaitedBots(messages);
+  const waiting = !working && awaited.length > 0;
   const needsApproval = lastMine?.state === 'accepted';
   const now = useNow(working);
   const canSend = draft.trim().length > 0 && !working;
@@ -315,6 +324,16 @@ export function ChatView({
               const showing = showings.get(message.id);
               return (
                 <View key={message.id} style={styles.theirs}>
+                  {message.answeredBy ? (
+                    <View style={styles.expert}>
+                      <BotAvatar id={message.answeredBy.id} size={24} />
+                      <Text style={[styles.expertName, { color: theme.colors.text }]}>
+                        {message.answeredBy.name ??
+                          experts?.find((bot) => bot.id === message.answeredBy?.id)?.name ??
+                          'An expert'}
+                      </Text>
+                    </View>
+                  ) : null}
                   <BotMarkdown>{message.content}</BotMarkdown>
                   {showing ? (
                     <ShowingCard
@@ -351,11 +370,26 @@ export function ChatView({
               );
             })}
             {/* Room for the floating status pill, so it never covers the last line. */}
-            {working ? <View style={styles.pillSpacer} /> : null}
+            {working || waiting ? <View style={styles.pillSpacer} /> : null}
           </ScrollView>
         )}
 
         <View style={styles.floating} pointerEvents="box-none">
+          {waiting ? (
+            <View style={[styles.pill, glass]}>
+              <BotAvatar
+                // The hand-off gives a name; the face is seeded by id when the Bot is known.
+                id={experts?.find((each) => each.name === awaited[0])?.id ?? awaited[0]}
+                size={22}
+                expression="thinking"
+                animated
+                onCard
+              />
+              <Text style={[styles.pillText, { color: theme.colors.text }]} numberOfLines={1}>
+                Asked {awaited.join(', ')}
+              </Text>
+            </View>
+          ) : null}
           {working ? (
             <View style={[styles.pill, glass]}>
               <BotAvatar id={bot.id} size={22} expression="thinking" animated onCard />
@@ -583,6 +617,8 @@ const styles = StyleSheet.create({
   },
   stopTitle: { fontSize: 15, fontWeight: '600' },
   stopBody: { fontSize: 14, lineHeight: 20 },
+  expert: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 6 },
+  expertName: { fontSize: 14, fontWeight: '600' },
   showingFailed: { fontSize: 13, textAlign: 'center', paddingVertical: 8 },
   write: {
     width: 44,

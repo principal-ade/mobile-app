@@ -55,6 +55,34 @@ export interface OpenBotMessage {
   state?: OpenBotMessageState;
   /** Only on the Bot's replies: every tool it called on the way to this reply, in order. */
   toolCalls?: OpenBotToolCall[];
+  /** Names of the Bots this reply handed the question to. Their answers follow as their own messages. */
+  handedTo?: string[];
+  /** Set when another Bot wrote this message, answering a hand-off. */
+  answeredBy?: { id: string; name?: string };
+}
+
+/**
+ * Names of the Bots a conversation is still waiting to hear from: the latest
+ * reply handed the question on, and fewer answers have arrived than were asked for.
+ */
+export function awaitedBots(messages: OpenBotMessage[]): string[] {
+  let asked: string[] = [];
+  let answered = 0;
+  for (const message of messages) {
+    if (message.role === 'user') {
+      asked = [];
+      answered = 0;
+    } else if (message.answeredBy) {
+      answered += 1;
+    } else if (message.handedTo?.length) {
+      asked = [...asked, ...message.handedTo];
+    } else if (asked.length > 0) {
+      // The asking Bot spoke again, which it does when an answer never came.
+      asked = [];
+      answered = 0;
+    }
+  }
+  return asked.slice(answered);
 }
 
 export interface OpenBotAccount {

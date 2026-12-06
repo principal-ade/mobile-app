@@ -117,6 +117,42 @@ interface RawMessage {
   content?: unknown;
   createdAt?: string;
   toolCalls?: unknown;
+  toolCallId?: string;
+  name?: unknown;
+}
+
+/** The tool a Bot calls to hand a question to another Bot, and how its result starts when that worked. */
+const HANDOFF_TOOL = 'message_bot';
+const HANDED_OVER = 'Handed to ';
+/** An answer from another Bot carries an id of `bot-answer:<botId>:<runId>`. */
+const ANSWER_ID_PREFIX = 'bot-answer:';
+
+function answeringBotId(messageId: string | undefined): string | null {
+  if (!messageId?.startsWith(ANSWER_ID_PREFIX)) return null;
+  const rest = messageId.slice(ANSWER_ID_PREFIX.length);
+  const cut = rest.lastIndexOf(':');
+  return cut > 0 ? rest.slice(0, cut) : null;
+}
+
+/** "Handed to Relay. It has not replied yet…" gives "Relay". */
+function handedToName(result: string): string | null {
+  if (!result.startsWith(HANDED_OVER)) return null;
+  const name = result.slice(HANDED_OVER.length).split('. ')[0].replace(/\.$/, '').trim();
+  return name || null;
+}
+
+/** The `bot` a hand-off call names, from arguments that are an object or JSON text. */
+function botArgument(args: unknown): string | null {
+  let input = args;
+  if (typeof input === 'string') {
+    try {
+      input = JSON.parse(input);
+    } catch {
+      return null;
+    }
+  }
+  const bot = (input as { bot?: unknown } | null)?.bot;
+  return typeof bot === 'string' && bot ? bot : null;
 }
 
 /** The tool calls on a history row, skipping any entry that is not one. */
@@ -141,24 +177,64 @@ export async function getHistory(conversationId: string, agentId: string): Promi
   // A turn is often several rows: the Bot calls tools, reads their results, then
   // writes. The calls are held until the row with the words and shown with it.
   let pendingCalls: OpenBotToolCall[] = [];
+  // Hand-offs the turn has made so far: who was asked, by the name the server gave.
+  let handedTo: string[] = [];
+  const handoffCalls = new Set<string>();
+  /** What each asked Bot was called in the hand-off, to name its answer when it lands. */
+  const askedAs = new Map<string, string>();
   raw.forEach((message, index) => {
+    if (message.role === 'tool') {
+      const name =
+        message.toolCallId && handoffCalls.has(message.toolCallId)
+          ? handedToName(textOf(message.content))
+          : null;
+      if (!name) return;
+      // The words usually come before the hand-off, so the reply is already in the list.
+      const asker = messages[messages.length - 1];
+      if (asker?.role === 'assistant' && !asker.answeredBy && pendingCalls.length === 0) {
+        asker.handedTo = [...(asker.handedTo ?? []), name];
+      } else {
+        handedTo.push(name);
+      }
+      return;
+    }
     if (message.role !== 'user' && message.role !== 'assistant') return;
-    if (message.role === 'user') pendingCalls = [];
-    else pendingCalls.push(...toolCallsOf(message.toolCalls, index));
+    if (message.role === 'user') {
+      pendingCalls = [];
+      handedTo = [];
+    } else {
+      const calls = toolCallsOf(message.toolCalls, index);
+      for (const call of calls) {
+        if (call.name !== HANDOFF_TOOL) continue;
+        handoffCalls.add(call.id);
+        const bot = botArgument(call.args);
+        if (bot) askedAs.set(bot.toLowerCase(), bot);
+      }
+      pendingCalls.push(...calls);
+    }
     const content = textOf(message.content);
     // Rows with no text are not shown in the thread.
     if (!content.trim()) return;
+    const answeringId = message.role === 'assistant' ? answeringBotId(message.id) : null;
+    const answeringName = typeof message.name === 'string' && message.name ? message.name : undefined;
     messages.push({
       id: message.id ?? `history-${index}`,
       role: message.role,
       content,
       createdAt: typeof message.createdAt === 'string' ? message.createdAt : undefined,
       ...(message.role === 'user' ? { state: 'delivered' as const } : {}),
-      ...(message.role === 'assistant' && pendingCalls.length > 0
+      ...(answeringId
+        ? { answeredBy: { id: answeringId, name: answeringName ?? askedAs.get(answeringId.toLowerCase()) } }
+        : {}),
+      ...(message.role === 'assistant' && !answeringId && pendingCalls.length > 0
         ? { toolCalls: pendingCalls }
         : {}),
+      ...(message.role === 'assistant' && !answeringId && handedTo.length > 0 ? { handedTo } : {}),
     });
-    pendingCalls = [];
+    if (!answeringId) {
+      pendingCalls = [];
+      handedTo = [];
+    }
   });
   return messages;
 }

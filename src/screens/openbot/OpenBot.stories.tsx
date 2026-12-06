@@ -532,6 +532,56 @@ export const ConversationShowedModelEarlier: Story = {
   ),
 };
 
+/** The principal Bot hands a question to an expert, whose answer lands as its own message. */
+const HANDED_OFF: OpenBotMessage[] = [
+  {
+    id: 'h1',
+    role: 'user',
+    content: 'Where are refunds recorded?',
+    createdAt: ago(3),
+    state: 'delivered',
+  },
+  {
+    id: 'h2',
+    role: 'assistant',
+    createdAt: ago(3),
+    content: 'That lives in the payments API. I have asked Relay, who knows it.',
+    handedTo: ['Relay'],
+  },
+];
+
+export const ConversationWaitingOnExpert: Story = {
+  render: () => (
+    <Phone>
+      <ChatView bot={BOTS[0]} messages={HANDED_OFF} experts={BOTS} onSend={noop} onBack={noop} />
+    </Phone>
+  ),
+};
+
+export const ConversationExpertAnswered: Story = {
+  render: () => (
+    <Phone>
+      <ChatView
+        bot={BOTS[0]}
+        messages={[
+          ...HANDED_OFF,
+          {
+            id: 'bot-answer:bot-relay:run-1',
+            role: 'assistant',
+            createdAt: ago(2),
+            content:
+              'Two steps: `PaymentsService.refund` asks the processor, then `Ledger.record` writes the entry.',
+            answeredBy: { id: 'bot-relay', name: 'Relay' },
+          },
+        ]}
+        experts={BOTS}
+        onSend={noop}
+        onBack={noop}
+      />
+    </Phone>
+  ),
+};
+
 export const ConversationFailed: Story = {
   render: () => (
     <Phone>

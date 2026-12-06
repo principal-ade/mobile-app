@@ -7,12 +7,16 @@ import {
   sendMessage,
   startConversation,
 } from '../services/OpenBotApiService';
+import { awaitedBots } from '../screens/openbot/types';
 import type { OpenBotMessage, OpenBotMessageState } from '../screens/openbot/types';
 
 /** How often a sent message's delivery state is checked. OpenBot's own client uses the same. */
 const POLL_MS = 2000;
 /** After this long with no answer the message is shown as failed and can be retried. */
 const GIVE_UP_MS = 10 * 60_000;
+/** How often, and for how long, the thread is re-read for an answer from a Bot the question was handed to. */
+const ANSWER_POLL_MS = 3000;
+const ANSWER_GIVE_UP_MS = 10 * 60_000;
 
 const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 const settled = (state: OpenBotMessageState) =>
@@ -49,6 +53,27 @@ export function useOpenBotConversation(agentId: string, initialConversationId?: 
       current.map((message) => (message.id === id ? { ...message, ...change } : message)),
     );
 
+  /**
+   * Reads the thread, and keeps reading while the reply handed the question to
+   * another Bot whose answer has not landed: that answer arrives as its own
+   * message after the turn has settled.
+   */
+  const readUntilAnswered = useCallback(
+    async (conversationId: string) => {
+      const startedAt = Date.now();
+      for (;;) {
+        const history = await getHistory(conversationId, agentId);
+        if (!alive.current) return;
+        setMessages(history);
+        if (awaitedBots(history).length === 0) return;
+        if (Date.now() - startedAt > ANSWER_GIVE_UP_MS) return;
+        await wait(ANSWER_POLL_MS);
+        if (!alive.current) return;
+      }
+    },
+    [agentId],
+  );
+
   /** Sends `local`, then follows it until the turn settles and the reply can be read. */
   const deliver = useCallback(
     async (local: OpenBotMessage) => {
@@ -74,7 +99,7 @@ export function useOpenBotConversation(agentId: string, initialConversationId?: 
           if (!alive.current) return;
           if (state === 'failed') break;
           if (settled(state)) {
-            setMessages(await getHistory(conversationId, agentId));
+            await readUntilAnswered(conversationId);
             return;
           }
           // `accepted` keeps polling: the turn resumes once the person approves it.
@@ -85,7 +110,7 @@ export function useOpenBotConversation(agentId: string, initialConversationId?: 
         if (alive.current) patch(local.id, { state: 'failed' });
       }
     },
-    [agentId],
+    [agentId, readUntilAnswered],
   );
 
   const send = useCallback(
