@@ -111,6 +111,15 @@ export function ChatView({
     return () => clearTimeout(timer);
   }, [working, replied]);
 
+  // The model takes a share of this screen's own height, which is not the
+  // window's when the chat is one pane of several.
+  const windowSize = useWindowDimensions();
+  const [screen, setScreen] = useState({
+    width: windowSize.width,
+    height: windowSize.height,
+  });
+  // A wide screen (a tablet) has room for the model to run left to right.
+  const wide = screen.width >= 540;
   // What the Bot is showing sits under the thread. While it is open the
   // composer shrinks to a button on it; writing folds the model to one row.
   const {
@@ -119,11 +128,8 @@ export function ChatView({
     open: openShowing,
     goTo,
     setFolded,
-  } = useBotShowing(messages, working, initialStop);
-  // The model takes a share of this screen's own height, which is not the
-  // window's when the chat is one pane of several.
-  const { height: windowHeight } = useWindowDimensions();
-  const [screenHeight, setScreenHeight] = useState(windowHeight);
+  } = useBotShowing(messages, working, initialStop, wide ? 'horizontal' : 'vertical');
+
   const inputRef = useRef<TextInput>(null);
   const modelOpen = Boolean(shown?.graph) && !shown?.collapsed;
   const composerSize = useRef(new Animated.Value(1)).current;
@@ -183,7 +189,12 @@ export function ChatView({
     <KeyboardAvoidingView
       style={[styles.container, { backgroundColor: theme.colors.background }]}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      onLayout={(event) => setScreenHeight(event.nativeEvent.layout.height)}
+      onLayout={(event) => {
+        const { width, height } = event.nativeEvent.layout;
+        setScreen((current) =>
+          current.width === width && current.height === height ? current : { width, height },
+        );
+      }}
     >
       <View
         style={[
@@ -384,7 +395,7 @@ export function ChatView({
             if (shown.collapsed) inputRef.current?.blur();
             setFolded(!shown.collapsed);
           }}
-          graphHeight={Math.round(Math.min(440, Math.max(280, screenHeight * 0.48)))}
+          graphHeight={Math.round(Math.min(440, Math.max(280, screen.height * 0.48)))}
           edge="top"
           accessory={
             <TouchableOpacity

@@ -98,6 +98,8 @@ export function useBotShowing(
   working: boolean,
   /** Start with the latest showing already open at this stop. */
   initialStop?: number,
+  /** Which way the model runs: down a tall screen, across a wide one. */
+  direction: "horizontal" | "vertical" = "vertical",
 ) {
   const showings = useMemo(() => botShowings(messages), [messages]);
   const [openId, setOpenId] = useState<string | null>(() =>
@@ -162,8 +164,8 @@ export function useBotShowing(
   // Layout is quick but not instant, and the same model comes back as a new
   // object on every history read, so it is keyed by its content.
   const modelKey = useMemo(
-    () => (showing ? JSON.stringify(showing.model) : null),
-    [showing],
+    () => (showing ? direction + JSON.stringify(showing.model) : null),
+    [showing, direction],
   );
   const [laidOut, setLaidOut] = useState<{
     key: string;
@@ -177,6 +179,7 @@ export function useBotShowing(
       // The layout's own type asks for where each step lives in code. A Bot's
       // model need not say, and the layout does not read it.
       showing.model as unknown as SubsystemModelInput,
+      { direction },
     ).then(
       (graph) => current && setLaidOut({ key: modelKey, graph }),
       () => current && setLaidOut({ key: modelKey, graph: null }),
