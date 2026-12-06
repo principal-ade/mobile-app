@@ -465,7 +465,7 @@ function MainTabs() {
   return (
     <>
     <Tab.Navigator
-      initialRouteName="Trails"
+      initialRouteName={signInFirst ? 'Chat' : 'Trails'}
       screenOptions={{
         headerShown: false,
         tabBarStyle: {
