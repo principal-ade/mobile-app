@@ -415,7 +415,7 @@ export const S04Working: Story = {
   render: () => (
     <Shot
       caption="See your expert at work"
-      detail="Your Bot checks before it replies"
+      detail="Watch it work through your question"
     >
       <ChatView bot={BOTS[1]} messages={WORKING} onSend={noop} onBack={noop} />
     </Shot>
