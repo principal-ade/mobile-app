@@ -38,7 +38,7 @@ import { MakeTrailScreen } from '../screens/auth/MakeTrailScreen';
 import { useTheme } from '@principal-ade/industry-theme';
 import { useAuth } from '../hooks/useAuth';
 import { useOpenBot } from '../context/OpenBotContext';
-import { signInFirst } from '../utils/config';
+import { signInFirst, trailsEnabled } from '../utils/config';
 import {
   AccountScreen,
   BookmarksGateScreen,
@@ -493,6 +493,8 @@ function MainTabs() {
           }}
         />
       ) : null}
+      {trailsEnabled ? (
+      <>
       <Tab.Screen
         name="Trails"
         component={gated ? InboxGateScreen : TrailsStackNavigator}
@@ -589,13 +591,15 @@ function MainTabs() {
           tabLongPress: () => setRecentViewChooserVisible(true),
         }}
       />
+      </>
+      ) : null}
       <Tab.Screen
         name="About"
         component={signInFirst ? AccountScreen : AboutStackNavigator}
         options={{
           tabBarLabel: signInFirst || (isAuthenticated && user) ? 'You' : 'About',
           tabBarIcon: ({ color }) =>
-            isAuthenticated && user ? (
+            trailsEnabled && isAuthenticated && user ? (
               <UserAvatarIcon avatarUrl={user.avatar_url} color={color} />
             ) : (
               <LucideIcon name={signInFirst ? 'User' : 'Info'} size={24} color={color} />

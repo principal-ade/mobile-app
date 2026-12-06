@@ -16,7 +16,7 @@ import { useOpenBotChats } from '../../hooks/useOpenBotChats';
 import { useOpenBotConversation } from '../../hooks/useOpenBotConversation';
 import type { RootStackParamList } from '../../navigation/types';
 import { listBots } from '../../services/OpenBotApiService';
-import { openBotConfig } from '../../utils/config';
+import { openBotConfig, trailsEnabled } from '../../utils/config';
 import { AccountView } from './AccountView';
 import { ChatView } from './ChatView';
 import { ConnectGitHubGate } from './ConnectGitHubGate';
@@ -32,7 +32,8 @@ export function SignInScreen() {
     <SignInView
       onSignIn={signIn}
       onEmailSignIn={signInWithEmail}
-      onLearnTrails={() => navigation.navigate('LearnTrails')}
+      onLearnTrails={trailsEnabled ? () => navigation.navigate('LearnTrails') : undefined}
+      mentionGitHub={trailsEnabled}
       isSigningIn={isSigningIn}
       error={error}
     />
@@ -161,9 +162,13 @@ export function AccountScreen() {
   return (
     <AccountView
       botCount={botCount}
-      github={user ? { login: user.login, avatarUrl: user.avatar_url } : null}
-      onConnectGitHub={() => void signIn()}
-      onDisconnectGitHub={() => void disconnectGitHub()}
+      {...(trailsEnabled
+        ? {
+            github: user ? { login: user.login, avatarUrl: user.avatar_url } : null,
+            onConnectGitHub: () => void signIn(),
+            onDisconnectGitHub: () => void disconnectGitHub(),
+          }
+        : null)}
       onSignOut={async () => {
         // Signing out of the app also drops the GitHub connection on this device.
         if (user) await disconnectGitHub();

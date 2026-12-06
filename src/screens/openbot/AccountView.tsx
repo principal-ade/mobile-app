@@ -17,9 +17,10 @@ interface AccountViewProps {
   account?: OpenBotAccount;
   /** How many Bots this app was granted at sign-in. */
   botCount: number;
-  github: GitHubConnection | null;
-  onConnectGitHub: () => void;
-  onDisconnectGitHub: () => void;
+  /** The GitHub connection, or null when there is none. Leave out to hide the row. */
+  github?: GitHubConnection | null;
+  onConnectGitHub?: () => void;
+  onDisconnectGitHub?: () => void;
   onSignOut: () => void;
 }
 
@@ -107,9 +108,7 @@ export function AccountView({
         </View>
       ) : null}
 
-      <Text style={[styles.sectionTitle, { color: theme.colors.textSecondary }]}>
-        CONNECTIONS
-      </Text>
+      <Text style={[styles.sectionTitle, { color: theme.colors.textSecondary }]}>CONNECTIONS</Text>
       <View style={[styles.section, { backgroundColor: theme.colors.surface }]}>
         {row(
           'Bot',
@@ -118,16 +117,18 @@ export function AccountView({
           undefined,
           true,
         )}
-        {github
-          ? row('Github', 'GitHub', `@${github.login}`, {
-              label: 'Disconnect',
-              onPress: onDisconnectGitHub,
-            })
-          : row('Github', 'GitHub', 'Unlocks trails', {
-              label: 'Connect',
-              onPress: onConnectGitHub,
-              primary: true,
-            })}
+        {github === undefined
+          ? null
+          : github
+            ? row('Github', 'GitHub', `@${github.login}`, {
+                label: 'Disconnect',
+                onPress: () => onDisconnectGitHub?.(),
+              })
+            : row('Github', 'GitHub', 'Unlocks trails', {
+                label: 'Connect',
+                onPress: () => onConnectGitHub?.(),
+                primary: true,
+              })}
       </View>
 
       <TouchableOpacity

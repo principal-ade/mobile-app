@@ -16,6 +16,7 @@ const extra = (Constants.expoConfig?.extra ?? {}) as Partial<{
   webBaseUrl: string;
   openBotUrl: string;
   signInFirst: boolean;
+  trails: boolean;
 }>;
 
 const scheme = Constants.expoConfig?.scheme ?? 'principal-ai';
@@ -69,3 +70,11 @@ export const openBotConfig = {
  * OpenBot deployment supports the app; turn on with app.json extra.signInFirst.
  */
 export const signInFirst: boolean = extra.signInFirst === true;
+
+/**
+ * Whether the GitHub-backed side of the app is shown: the Inbox, Bookmarks and
+ * Recent tabs, and the GitHub connection on the You tab. In sign-in-first mode
+ * it is hidden so the app is chat only; bring it back with app.json
+ * extra.trails. Outside that mode it is the whole app, so it is always on.
+ */
+export const trailsEnabled: boolean = !signInFirst || extra.trails === true;
