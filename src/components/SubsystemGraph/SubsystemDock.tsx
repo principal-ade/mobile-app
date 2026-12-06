@@ -81,6 +81,8 @@ export function SubsystemDock({
       </Pressable>
     );
   };
+  /** The dock is under the thread, so the thread's words are above it. */
+  const under = edge === "top";
   const chip = { backgroundColor: surface, borderColor: theme.colors.border };
 
   // One value drives the whole dock: its height. It grows from nothing when the
@@ -125,14 +127,17 @@ export function SubsystemDock({
         <SubsystemGraphView
           graph={graph}
           controls={false}
-          insetTop={36}
-          insetBottom={steps.length > 1 ? 52 : 0}
+          insetTop={under ? 56 : 36}
+          insetBottom={under || steps.length > 1 ? 56 : 0}
           focus={
             step ? { trailId: step.trailId, stepIndex: step.stepIndex } : null
           }
         />
 
-        <View style={styles.top} pointerEvents="box-none">
+        <View
+          style={[styles.top, under ? styles.chromeUnder : styles.chromeOver]}
+          pointerEvents="box-none"
+        >
           {following ? (
             <View style={[styles.pill, chip]}>
               <View
@@ -159,7 +164,13 @@ export function SubsystemDock({
         </View>
 
         {step && steps.length > 1 ? (
-          <View style={styles.bottom} pointerEvents="box-none">
+          <View
+            style={[
+              styles.bottom,
+              under ? styles.stepperUnder : styles.stepperOver,
+            ]}
+            pointerEvents="box-none"
+          >
             <View style={[styles.stepper, chip]}>
               {arrow(-1, "‹", "Previous step")}
               <View style={styles.stepperMiddle}>
@@ -234,7 +245,6 @@ const styles = StyleSheet.create({
   foldedAction: { fontSize: 15, fontWeight: "600" },
   top: {
     position: "absolute",
-    top: 8,
     left: 10,
     right: 10,
     flexDirection: "row",
@@ -251,12 +261,22 @@ const styles = StyleSheet.create({
   },
   pillText: { fontSize: 13, fontWeight: "600" },
   dot: { width: 7, height: 7, borderRadius: 4 },
+  // Under the thread, the stepper moves up beside the Bot's words and the rest
+  // drops to the bottom row, level with the accessory.
+  chromeUnder: {
+    bottom: 16,
+    flexDirection: "row-reverse",
+    justifyContent: "flex-end",
+    gap: 8,
+  },
+  chromeOver: { top: 8 },
+  stepperOver: { bottom: 8 },
+  stepperUnder: { top: 8 },
   accessory: { position: "absolute", right: 10, bottom: 8 },
   bottom: {
     position: "absolute",
     left: 0,
     right: 0,
-    bottom: 8,
     alignItems: "center",
   },
   stepper: {
