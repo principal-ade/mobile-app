@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-native-web-vite';
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaFrameContext, SafeAreaInsetsContext } from 'react-native-safe-area-context';
 import { useTheme } from '@principal-ade/industry-theme';
@@ -384,6 +384,148 @@ export const ConversationNeedsApproval: Story = {
         messages={withLast('Open a pull request with that fix.', 'accepted')}
         onSend={noop}
         onReviewApproval={noop}
+        onBack={noop}
+      />
+    </Phone>
+  ),
+};
+
+/** A reply as the server returns it: the Bot's words, and the tool calls that put a model on screen. */
+const BOOKING_REPLY: OpenBotMessage = {
+  id: 'show-2',
+  role: 'assistant',
+  createdAt: ago(0),
+  content:
+    'Booking goes page → API → store, and the store is what triggers the confirmation email. ' +
+    'Cancelling follows the same path but stops at the store: **nothing in the model sends a refund**.',
+  toolCalls: [
+    {
+      id: 'call-1',
+      name: 'open_subsystem_model',
+      // The server stores arguments as JSON text.
+      args: JSON.stringify({
+        title: 'Booking model',
+        model: {
+          components: [
+            { alias: 'ui', name: 'BookingPage', construct: 'function', symbol: 'BookingPage' },
+            {
+              alias: 'api',
+              name: 'checkoutApi',
+              construct: 'function',
+              symbol: 'checkoutApi',
+              process: 'booking-web/server',
+            },
+            {
+              alias: 'store',
+              name: 'BookingStore',
+              construct: 'class',
+              symbol: 'BookingStore',
+              process: 'booking-web/server',
+            },
+            { alias: 'mailer', name: 'Mailer', construct: 'external', role: 'service' },
+          ],
+          trails: [
+            {
+              id: 'book',
+              title: 'Book a slot',
+              steps: [
+                { from: 'ui', to: 'api', mechanism: 'calls' },
+                { from: 'api', to: 'store', mechanism: 'writes' },
+                { from: 'store', to: 'mailer', mechanism: 'produces' },
+              ],
+            },
+            {
+              id: 'cancel',
+              title: 'Cancel a booking',
+              steps: [
+                { from: 'ui', to: 'api', mechanism: 'calls' },
+                { from: 'api', to: 'store', mechanism: 'writes' },
+              ],
+            },
+          ],
+        },
+      }),
+    },
+    {
+      id: 'call-2',
+      name: 'subsystem_model_guided_walkthrough',
+      args: JSON.stringify({
+        question: 'What happens when someone books, and when they cancel?',
+        steps: [
+          {
+            id: 'submit',
+            title: 'Submit the slot',
+            trailId: 'book',
+            stepIndex: 0,
+            body: 'The page hands the picked slot to the API.',
+          },
+          {
+            id: 'persist',
+            title: 'Persist the booking',
+            trailId: 'book',
+            stepIndex: 1,
+            body: 'The API writes the booking into the store.',
+          },
+          {
+            id: 'confirm',
+            title: 'Send the confirmation',
+            trailId: 'book',
+            stepIndex: 2,
+            body: 'The stored booking triggers the email.',
+          },
+          {
+            id: 'cancel',
+            title: 'Compare with cancel',
+            trailId: 'cancel',
+            body: 'Cancelling stops at the store. Nothing sends a refund.',
+          },
+        ],
+      }),
+    },
+    {
+      id: 'call-3',
+      name: 'subsystem_model_walkthrough_steps',
+      args: JSON.stringify({ pauseMs: 1800, stepIds: ['submit', 'persist', 'confirm', 'cancel'] }),
+    },
+  ],
+};
+
+const BOOKING_QUESTION: OpenBotMessage = {
+  id: 'show-1',
+  role: 'user',
+  content: 'What happens when someone books a slot, and when they cancel?',
+  createdAt: ago(1),
+  state: 'running',
+};
+
+/** The reply lands a moment after the story opens, as it would while the person waits. */
+function ShowsModel() {
+  const [messages, setMessages] = useState<OpenBotMessage[]>([BOOKING_QUESTION]);
+  useEffect(() => {
+    const timer = setTimeout(
+      () => setMessages([{ ...BOOKING_QUESTION, state: 'delivered' }, BOOKING_REPLY]),
+      1200,
+    );
+    return () => clearTimeout(timer);
+  }, []);
+  return (
+    <Phone>
+      <ChatView bot={BOTS[0]} messages={messages} onSend={noop} onBack={noop} />
+    </Phone>
+  );
+}
+
+/** The Bot answers with a subsystem model and walks the person through it. */
+export const ConversationShowsModel: Story = { render: () => <ShowsModel /> };
+
+/** The same reply read back from history: nothing opens until the person taps it. */
+export const ConversationShowedModelEarlier: Story = {
+  render: () => (
+    <Phone>
+      <ChatView
+        bot={BOTS[0]}
+        messages={[{ ...BOOKING_QUESTION, state: 'delivered' }, BOOKING_REPLY]}
+        onSend={noop}
         onBack={noop}
       />
     </Phone>

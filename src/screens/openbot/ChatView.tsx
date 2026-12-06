@@ -11,6 +11,8 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import {
+  Animated,
+  Easing,
   KeyboardAvoidingView,
   Platform,
   ScrollView,
@@ -18,6 +20,7 @@ import {
   Text,
   TextInput,
   TouchableOpacity,
+  useWindowDimensions,
   View,
 } from 'react-native';
 import type { NativeScrollEvent, NativeSyntheticEvent } from 'react-native';
@@ -28,7 +31,10 @@ import { useTheme } from '@principal-ade/industry-theme';
 import { LoadingSpinner } from '../../components/LoadingSpinner';
 import { LucideIcon } from '../../components/LucideIcon';
 import { BotAvatar } from './BotAvatar';
+import { SubsystemDock } from '../../components/SubsystemGraph/SubsystemDock';
 import { BotMarkdown } from './BotMarkdown';
+import { useBotShowing } from './botShowing';
+import type { BotShowing, OpenShowing } from './botShowing';
 import { clockTime, elapsedLabel } from './types';
 import type { OpenBotBot, OpenBotMessage } from './types';
 
@@ -98,6 +104,43 @@ export function ChatView({
     const timer = setTimeout(() => setSpeaking(false), SPEAKING_MS);
     return () => clearTimeout(timer);
   }, [working, replied]);
+
+  // What the Bot is showing sits under the thread. While it is open the
+  // composer shrinks to a button on it; writing folds the model to one row.
+  const {
+    showings,
+    current: shown,
+    open: openShowing,
+    goTo,
+    setFolded,
+  } = useBotShowing(messages, working);
+  const { height: windowHeight } = useWindowDimensions();
+  const inputRef = useRef<TextInput>(null);
+  const modelOpen = Boolean(shown?.graph) && !shown?.collapsed;
+  const composerSize = useRef(new Animated.Value(1)).current;
+  useEffect(() => {
+    Animated.timing(composerSize, {
+      toValue: modelOpen ? 0 : 1,
+      duration: 260,
+      easing: Easing.out(Easing.cubic),
+      useNativeDriver: false,
+    }).start();
+  }, [composerSize, modelOpen]);
+  // Opening the model takes room from the thread. If the person was reading
+  // the end, keep them there once the model has finished growing.
+  useEffect(() => {
+    if (!modelOpen || !atEndRef.current) return;
+    const timer = setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 340);
+    return () => clearTimeout(timer);
+  }, [modelOpen]);
+  const write = () => {
+    setFolded(true);
+    inputRef.current?.focus();
+  };
+  const show = (showing: BotShowing, at: number) => {
+    inputRef.current?.blur();
+    openShowing(showing, at);
+  };
 
   const send = () => {
     if (!canSend) return;
@@ -248,9 +291,17 @@ export function ChatView({
               }
 
               const copied = copiedId === message.id;
+              const showing = showings.get(message.id);
               return (
                 <View key={message.id} style={styles.theirs}>
                   <BotMarkdown>{message.content}</BotMarkdown>
+                  {showing ? (
+                    <ShowingCard
+                      showing={showing}
+                      open={shown?.showing.messageId === message.id ? shown : null}
+                      onShow={(at) => show(showing, at)}
+                    />
+                  ) : null}
                   <View style={styles.meta}>
                     <TouchableOpacity
                       style={styles.metaButton}
@@ -309,6 +360,39 @@ export function ChatView({
         </View>
       </View>
 
+      {shown?.graph ? (
+        <SubsystemDock
+          key={shown.showing.messageId}
+          graph={shown.graph}
+          title={shown.showing.title}
+          steps={shown.showing.steps}
+          activeIndex={shown.activeIndex}
+          onChangeIndex={goTo}
+          following={shown.following}
+          collapsed={shown.collapsed}
+          onToggleCollapsed={() => {
+            if (shown.collapsed) inputRef.current?.blur();
+            setFolded(!shown.collapsed);
+          }}
+          graphHeight={Math.round(Math.min(420, Math.max(260, windowHeight * 0.42)))}
+          edge="top"
+          accessory={
+            <TouchableOpacity
+              style={[styles.write, { backgroundColor: theme.colors.primary }]}
+              onPress={write}
+              accessibilityRole="button"
+              accessibilityLabel="Write a message"
+            >
+              <LucideIcon name="Pencil" size={18} color={theme.colors.background} />
+            </TouchableOpacity>
+          }
+        />
+      ) : shown?.failed ? (
+        <Text style={[styles.showingFailed, { color: theme.colors.textMuted }]}>
+          This model could not be drawn.
+        </Text>
+      ) : null}
+
       {needsApproval ? (
         <View
           style={[
@@ -341,47 +425,151 @@ export function ChatView({
         </View>
       ) : null}
 
-      <View style={[styles.composerDock, { paddingBottom: Math.max(insets.bottom, 12) }]}>
-        <View style={[styles.composer, glass]}>
-          <TextInput
-            style={[styles.input, { color: theme.colors.text }]}
-            placeholder={
-              needsApproval ? 'Send a message to redirect instead' : `Message ${bot.name}`
-            }
-            placeholderTextColor={theme.colors.textMuted}
-            value={draft}
-            onChangeText={setDraft}
-            multiline
-            // The web textarea starts two rows tall; native sizes to its content.
-            {...(Platform.OS === 'web' ? { numberOfLines: 1 } : null)}
-            maxLength={16000}
-          />
-          <TouchableOpacity
-            style={styles.sendTarget}
-            onPress={send}
-            disabled={!canSend}
-            accessibilityLabel="Send"
-          >
-            <View
-              style={[
-                styles.send,
-                { backgroundColor: canSend ? theme.colors.primary : theme.colors.muted },
-              ]}
+      <Animated.View
+        pointerEvents={modelOpen ? 'none' : 'auto'}
+        style={{
+          overflow: 'hidden',
+          opacity: composerSize,
+          // Tall enough for the composer at its fullest; it only limits while closing.
+          maxHeight: composerSize.interpolate({ inputRange: [0, 1], outputRange: [0, 240] }),
+        }}
+      >
+        <View style={[styles.composerDock, { paddingBottom: Math.max(insets.bottom, 12) }]}>
+          <View style={[styles.composer, glass]}>
+            <TextInput
+              ref={inputRef}
+              style={[styles.input, { color: theme.colors.text }]}
+              placeholder={
+                needsApproval ? 'Send a message to redirect instead' : `Message ${bot.name}`
+              }
+              placeholderTextColor={theme.colors.textMuted}
+              value={draft}
+              onChangeText={setDraft}
+              multiline
+              // The web textarea starts two rows tall; native sizes to its content.
+              {...(Platform.OS === 'web' ? { numberOfLines: 1 } : null)}
+              maxLength={16000}
+            />
+            <TouchableOpacity
+              style={styles.sendTarget}
+              onPress={send}
+              disabled={!canSend}
+              accessibilityLabel="Send"
             >
-              <LucideIcon
-                name="ArrowUp"
-                size={18}
-                color={canSend ? theme.colors.background : theme.colors.textMuted}
-              />
-            </View>
-          </TouchableOpacity>
+              <View
+                style={[
+                  styles.send,
+                  { backgroundColor: canSend ? theme.colors.primary : theme.colors.muted },
+                ]}
+              >
+                <LucideIcon
+                  name="ArrowUp"
+                  size={18}
+                  color={canSend ? theme.colors.background : theme.colors.textMuted}
+                />
+              </View>
+            </TouchableOpacity>
+          </View>
         </View>
-      </View>
+      </Animated.View>
+      {/* With the composer away, the model still clears the home indicator. */}
+      {modelOpen ? <View style={{ height: insets.bottom }} /> : null}
     </KeyboardAvoidingView>
   );
 }
 
+/** Under a reply: the model it showed and the stops of its walkthrough, each tappable. */
+function ShowingCard({
+  showing,
+  open,
+  onShow,
+}: {
+  showing: BotShowing;
+  /** Set while this is the showing on screen. */
+  open: OpenShowing | null;
+  onShow: (stepIndex: number) => void;
+}) {
+  const { theme } = useTheme();
+  const visible = open !== null && !open.collapsed;
+  return (
+    <View style={[styles.showing, { borderColor: theme.colors.border }]}>
+      <TouchableOpacity
+        style={styles.showingHead}
+        onPress={() => onShow(open?.activeIndex ?? 0)}
+        accessibilityRole="button"
+        accessibilityLabel={`Show ${showing.title}`}
+      >
+        <LucideIcon name="Workflow" size={16} color={theme.colors.primary} />
+        <Text style={[styles.showingTitle, { color: theme.colors.text }]} numberOfLines={1}>
+          {showing.title}
+        </Text>
+        <Text
+          style={[
+            styles.showingAction,
+            { color: visible ? theme.colors.textMuted : theme.colors.accent },
+          ]}
+        >
+          {visible ? 'Showing' : 'Show'}
+        </Text>
+      </TouchableOpacity>
+      {showing.steps.map((step, index) => (
+        <TouchableOpacity
+          key={step.id}
+          style={[
+            styles.stop,
+            {
+              borderLeftColor:
+                open?.activeIndex === index ? theme.colors.primary : theme.colors.border,
+            },
+          ]}
+          onPress={() => onShow(index)}
+          accessibilityRole="button"
+        >
+          <Text style={[styles.stopTitle, { color: theme.colors.text }]}>{step.title}</Text>
+          {step.body ? (
+            <Text style={[styles.stopBody, { color: theme.colors.textSecondary }]}>
+              {step.body}
+            </Text>
+          ) : null}
+        </TouchableOpacity>
+      ))}
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
+  showing: {
+    marginTop: 10,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderRadius: 12,
+    paddingVertical: 4,
+  },
+  showingHead: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    minHeight: 44,
+    paddingHorizontal: 12,
+  },
+  showingTitle: { flex: 1, fontSize: 15, fontWeight: '600' },
+  showingAction: { fontSize: 14, fontWeight: '600' },
+  stop: {
+    marginHorizontal: 12,
+    marginBottom: 8,
+    paddingLeft: 10,
+    borderLeftWidth: 3,
+    gap: 2,
+  },
+  stopTitle: { fontSize: 15, fontWeight: '600' },
+  stopBody: { fontSize: 14, lineHeight: 20 },
+  showingFailed: { fontSize: 13, textAlign: 'center', paddingVertical: 8 },
+  write: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   container: { flex: 1 },
   fill: { flex: 1 },
   header: {

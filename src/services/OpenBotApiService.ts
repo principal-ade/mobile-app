@@ -13,6 +13,7 @@ import type {
   OpenBotConversation,
   OpenBotMessage,
   OpenBotMessageState,
+  OpenBotToolCall,
 } from '../screens/openbot/types';
 import { openBotSession } from './OpenBotSessionManager';
 
@@ -115,6 +116,20 @@ interface RawMessage {
   role?: string;
   content?: unknown;
   createdAt?: string;
+  toolCalls?: unknown;
+}
+
+/** The tool calls on a history row, skipping any entry that is not one. */
+function toolCallsOf(raw: unknown, messageIndex: number): OpenBotToolCall[] {
+  if (!Array.isArray(raw)) return [];
+  const calls: OpenBotToolCall[] = [];
+  raw.forEach((entry, index) => {
+    if (!entry || typeof entry !== 'object') return;
+    const { id, name, args } = entry as { id?: unknown; name?: unknown; args?: unknown };
+    if (typeof name !== 'string') return;
+    calls.push({ id: typeof id === 'string' ? id : `call-${messageIndex}-${index}`, name, args });
+  });
+  return calls;
 }
 
 export async function getHistory(conversationId: string, agentId: string): Promise<OpenBotMessage[]> {
@@ -123,10 +138,15 @@ export async function getHistory(conversationId: string, agentId: string): Promi
   );
   const raw = Array.isArray(history) ? history : (history?.messages ?? []);
   const messages: OpenBotMessage[] = [];
+  // A turn is often several rows: the Bot calls tools, reads their results, then
+  // writes. The calls are held until the row with the words and shown with it.
+  let pendingCalls: OpenBotToolCall[] = [];
   raw.forEach((message, index) => {
     if (message.role !== 'user' && message.role !== 'assistant') return;
+    if (message.role === 'user') pendingCalls = [];
+    else pendingCalls.push(...toolCallsOf(message.toolCalls, index));
     const content = textOf(message.content);
-    // Tool calls and other parts with no text are not shown in the thread.
+    // Rows with no text are not shown in the thread.
     if (!content.trim()) return;
     messages.push({
       id: message.id ?? `history-${index}`,
@@ -134,7 +154,11 @@ export async function getHistory(conversationId: string, agentId: string): Promi
       content,
       createdAt: typeof message.createdAt === 'string' ? message.createdAt : undefined,
       ...(message.role === 'user' ? { state: 'delivered' as const } : {}),
+      ...(message.role === 'assistant' && pendingCalls.length > 0
+        ? { toolCalls: pendingCalls }
+        : {}),
     });
+    pendingCalls = [];
   });
   return messages;
 }

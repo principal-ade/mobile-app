@@ -38,6 +38,13 @@ export type OpenBotMessageState =
   | 'delivered'
   | 'failed';
 
+/** A tool the Bot called during a reply. `args` is as the server stored it: an object or JSON text. */
+export interface OpenBotToolCall {
+  id: string;
+  name: string;
+  args: unknown;
+}
+
 export interface OpenBotMessage {
   id: string;
   role: 'user' | 'assistant';
@@ -46,6 +53,8 @@ export interface OpenBotMessage {
   createdAt?: string;
   /** Only set on the person's own messages. */
   state?: OpenBotMessageState;
+  /** Only on the Bot's replies: every tool it called on the way to this reply, in order. */
+  toolCalls?: OpenBotToolCall[];
 }
 
 export interface OpenBotAccount {

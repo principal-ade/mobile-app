@@ -22,9 +22,33 @@ export interface GuideStep {
   guidance?: string;
 }
 
+/** A model as a Bot sends it: components under short aliases, and trails between them. */
+export interface SubsystemModelPayload {
+  components: ({
+    alias: string;
+    name: string;
+    construct: string;
+  } & Record<string, unknown>)[];
+  trails: {
+    id: string;
+    title: string;
+    steps: ({ from: string; to: string; mechanism: string } & Record<
+      string,
+      unknown
+    >)[];
+  }[];
+}
+
 export type WalkthroughToolCall =
-  /** Bring the model on screen. */
-  | { tool: "open_subsystem_model"; args?: { modelId?: string } }
+  /** Bring the model on screen. A Bot in a conversation sends the model itself. */
+  | {
+      tool: "open_subsystem_model";
+      args?: {
+        modelId?: string;
+        title?: string;
+        model?: SubsystemModelPayload;
+      };
+    }
   /** Set the stops of a walkthrough, and the question it answers. */
   | {
       tool: "subsystem_model_guided_walkthrough";
@@ -161,6 +185,42 @@ function parseGuideStep(value: unknown): GuideStep | null {
   };
 }
 
+const allStrings = (record: Record<string, unknown>, keys: string[]) =>
+  keys.every((key) => typeof record[key] === "string" && record[key] !== "");
+
+/**
+ * Checks a model's shape, and drops trail steps that point at a component the
+ * model does not have, since the layout cannot place them.
+ */
+function parseModel(value: unknown): SubsystemModelPayload | null {
+  if (!isRecord(value) || !Array.isArray(value.components)) return null;
+  const components = value.components.filter(
+    (each): each is SubsystemModelPayload["components"][number] =>
+      isRecord(each) && allStrings(each, ["alias", "name", "construct"]),
+  );
+  if (components.length === 0) return null;
+  const aliases = new Set(components.map((each) => each.alias));
+  const trails: SubsystemModelPayload["trails"] = [];
+  for (const trail of Array.isArray(value.trails) ? value.trails : []) {
+    if (!isRecord(trail) || !allStrings(trail, ["id", "title"])) continue;
+    const steps = (Array.isArray(trail.steps) ? trail.steps : []).filter(
+      (
+        step,
+      ): step is SubsystemModelPayload["trails"][number]["steps"][number] =>
+        isRecord(step) &&
+        allStrings(step, ["from", "to", "mechanism"]) &&
+        aliases.has(step.from as string) &&
+        aliases.has(step.to as string),
+    );
+    trails.push({
+      id: trail.id as string,
+      title: trail.title as string,
+      steps,
+    });
+  }
+  return { components, trails };
+}
+
 /**
  * Reads a tool call as it arrives from a Bot: a name, and arguments that are
  * either an object or JSON text. Returns null for any other tool, and for
@@ -180,12 +240,23 @@ export function parseWalkthroughToolCall(
   }
   const fields = isRecord(input) ? input : {};
   switch (name) {
-    case "open_subsystem_model":
+    case "open_subsystem_model": {
+      const model = parseModel(fields.model);
+      // A model was sent but does not fit: ignore the call rather than open nothing.
+      if (fields.model !== undefined && !model) return null;
       return {
         tool: name,
-        args:
-          typeof fields.modelId === "string" ? { modelId: fields.modelId } : {},
+        args: {
+          ...(typeof fields.modelId === "string"
+            ? { modelId: fields.modelId }
+            : {}),
+          ...(typeof fields.title === "string" && fields.title.trim()
+            ? { title: fields.title.trim() }
+            : {}),
+          ...(model ? { model } : {}),
+        },
       };
+    }
     case "subsystem_model_guided_walkthrough": {
       if (!Array.isArray(fields.steps)) return null;
       const steps = fields.steps
