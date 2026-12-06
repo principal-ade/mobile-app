@@ -21,8 +21,6 @@ interface SignInViewProps {
    */
   onEmailSignIn?: (email: string, password: string) => void;
   onLearnTrails?: () => void;
-  /** Say that GitHub can be connected later. Off where the app is chat only. */
-  mentionGitHub?: boolean;
   /** The browser sheet is open, or the code is being exchanged. */
   isSigningIn?: boolean;
   error?: string | null;
@@ -33,7 +31,6 @@ export function SignInView({
   onSignUp,
   onEmailSignIn,
   onLearnTrails,
-  mentionGitHub = true,
   isSigningIn,
   error,
 }: SignInViewProps) {
@@ -159,11 +156,6 @@ export function SignInView({
               <Text style={[styles.signUpText, { color: theme.colors.text }]}>Sign up</Text>
             </TouchableOpacity>
 
-            <Text style={[styles.hint, { color: theme.colors.textMuted }]}>
-              You choose which Bots this app can talk to.
-              {mentionGitHub ? ' GitHub is optional and can be connected later.' : ''}
-            </Text>
-
             {onEmailSignIn ? (
               <TouchableOpacity
                 style={styles.linkButton}
@@ -234,13 +226,6 @@ const styles = StyleSheet.create({
   primaryButtonText: {
     fontSize: 17,
     fontWeight: '600',
-  },
-  hint: {
-    fontSize: 13,
-    lineHeight: 18,
-    textAlign: 'center',
-    paddingHorizontal: 12,
-    marginTop: 4,
   },
   linkButton: {
     height: 44,

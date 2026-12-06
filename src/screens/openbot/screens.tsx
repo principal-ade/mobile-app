@@ -34,7 +34,6 @@ export function SignInScreen() {
       onSignIn={signIn}
       onEmailSignIn={signInWithEmail}
       onLearnTrails={trailsEnabled ? () => navigation.navigate('LearnTrails') : undefined}
-      mentionGitHub={trailsEnabled}
       isSigningIn={isSigningIn}
       error={error}
     />
