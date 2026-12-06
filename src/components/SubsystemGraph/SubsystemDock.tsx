@@ -3,7 +3,9 @@
  * enough that the messages and the composer stay on screen. The Bot's tool
  * calls move it while the person keeps chatting below.
  *
- * It folds down to a single row, so the thread can have the whole screen back.
+ * The only controls on it are a stepper and Hide; what each stop means is the
+ * Bot's to say in the thread. It folds down to a single row, so the thread can
+ * have the whole screen back.
  */
 
 import React from "react";
@@ -38,119 +40,191 @@ export function SubsystemDock({
   following,
   collapsed,
   onToggleCollapsed,
-  graphHeight = 250,
+  graphHeight = 300,
 }: SubsystemDockProps) {
   const { theme } = useTheme();
   const step: GuideStep | undefined = steps[activeIndex];
   const surface = theme.colors.backgroundSecondary ?? theme.colors.background;
   const muted = theme.colors.textMuted ?? theme.colors.textSecondary;
-  const position =
-    steps.length > 0 ? `${activeIndex + 1} of ${steps.length}` : null;
+
+  const arrow = (delta: number, glyph: string, label: string) => {
+    const target = activeIndex + delta;
+    const disabled = target < 0 || target >= steps.length;
+    return (
+      <Pressable
+        onPress={() => onChangeIndex(target)}
+        disabled={disabled}
+        accessibilityRole="button"
+        accessibilityLabel={label}
+        hitSlop={8}
+        style={[styles.arrow, { opacity: disabled ? 0.3 : 1 }]}
+      >
+        <Text style={[styles.arrowGlyph, { color: theme.colors.text }]}>
+          {glyph}
+        </Text>
+      </Pressable>
+    );
+  };
+  const chip = { backgroundColor: surface, borderColor: theme.colors.border };
+
+  if (collapsed) {
+    return (
+      <Pressable
+        onPress={onToggleCollapsed}
+        accessibilityRole="button"
+        accessibilityLabel="Show the model"
+        style={[styles.folded, chip]}
+      >
+        <Text
+          style={[styles.foldedText, { color: theme.colors.text }]}
+          numberOfLines={1}
+        >
+          {title}
+          {step ? <Text style={{ color: muted }}> · {step.title}</Text> : null}
+        </Text>
+        <Text style={[styles.foldedAction, { color: theme.colors.accent }]}>
+          Show
+        </Text>
+      </Pressable>
+    );
+  }
 
   return (
     <View
-      style={{ borderBottomWidth: 1, borderBottomColor: theme.colors.border }}
+      style={{
+        height: graphHeight,
+        borderBottomWidth: 1,
+        borderBottomColor: theme.colors.border,
+      }}
     >
-      {collapsed ? null : (
-        <View style={{ height: graphHeight }}>
-          <SubsystemGraphView
-            graph={graph}
-            controls={false}
-            focus={
-              step ? { trailId: step.trailId, stepIndex: step.stepIndex } : null
-            }
-          />
-        </View>
-      )}
+      <SubsystemGraphView
+        graph={graph}
+        controls={false}
+        insetTop={36}
+        insetBottom={steps.length > 1 ? 52 : 0}
+        focus={
+          step ? { trailId: step.trailId, stepIndex: step.stepIndex } : null
+        }
+      />
 
-      <View style={[styles.strip, { backgroundColor: surface }]}>
+      <View style={styles.top} pointerEvents="box-none">
+        {following ? (
+          <View style={[styles.pill, chip]}>
+            <View
+              style={[styles.dot, { backgroundColor: theme.colors.primary }]}
+            />
+            <Text style={[styles.pillText, { color: theme.colors.text }]}>
+              Your Bot is showing you
+            </Text>
+          </View>
+        ) : (
+          <View />
+        )}
         <Pressable
           onPress={onToggleCollapsed}
           accessibilityRole="button"
-          accessibilityLabel={collapsed ? "Show the model" : "Hide the model"}
-          style={styles.stripText}
+          accessibilityLabel="Hide the model"
+          hitSlop={8}
+          style={[styles.pill, chip]}
         >
-          <Text style={[styles.kicker, { color: muted }]} numberOfLines={1}>
-            {collapsed ? "▸ " : "▾ "}
-            {title}
-            {position ? ` · ${position}` : ""}
-            {following ? " · following your Bot" : ""}
+          <Text style={[styles.pillText, { color: theme.colors.text }]}>
+            Hide
           </Text>
-          {step ? (
-            <Text
-              style={[styles.stepTitle, { color: theme.colors.text }]}
-              numberOfLines={1}
-            >
-              {step.title}
-            </Text>
-          ) : null}
-          {step && !collapsed ? (
-            <Text style={[styles.stepBody, { color: muted }]} numberOfLines={2}>
-              {step.body}
-            </Text>
-          ) : null}
         </Pressable>
-        {steps.length > 1 ? (
-          <View style={styles.arrows}>
-            {(
-              [
-                ["‹", "Previous step", -1],
-                ["›", "Next step", 1],
-              ] as const
-            ).map(([glyph, label, delta]) => {
-              const target = activeIndex + delta;
-              const disabled = target < 0 || target >= steps.length;
-              return (
-                <Pressable
-                  key={label}
-                  onPress={() => onChangeIndex(target)}
-                  disabled={disabled}
-                  accessibilityRole="button"
-                  accessibilityLabel={label}
-                  style={[
-                    styles.arrow,
-                    {
-                      borderColor: theme.colors.border,
-                      opacity: disabled ? 0.35 : 1,
-                    },
-                  ]}
-                >
-                  <Text
-                    style={[styles.arrowGlyph, { color: theme.colors.text }]}
-                  >
-                    {glyph}
-                  </Text>
-                </Pressable>
-              );
-            })}
-          </View>
-        ) : null}
       </View>
+
+      {step && steps.length > 1 ? (
+        <View style={styles.bottom} pointerEvents="box-none">
+          <View style={[styles.stepper, chip]}>
+            {arrow(-1, "‹", "Previous step")}
+            <View style={styles.stepperMiddle}>
+              <Text
+                style={[styles.stepTitle, { color: theme.colors.text }]}
+                numberOfLines={1}
+              >
+                {step.title}
+              </Text>
+              <View style={styles.pips}>
+                {steps.map((each, index) => (
+                  <View
+                    key={each.id}
+                    style={[
+                      styles.pip,
+                      index === activeIndex
+                        ? { width: 16, backgroundColor: theme.colors.primary }
+                        : { width: 6, backgroundColor: muted, opacity: 0.45 },
+                    ]}
+                  />
+                ))}
+              </View>
+            </View>
+            {arrow(1, "›", "Next step")}
+          </View>
+        </View>
+      ) : null}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  strip: {
+  folded: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 10,
-    paddingLeft: 14,
-    paddingRight: 10,
-    paddingVertical: 8,
+    gap: 12,
+    height: 46,
+    paddingHorizontal: 14,
+    borderBottomWidth: 1,
   },
-  stripText: { flex: 1, gap: 2 },
-  kicker: { fontSize: 13, fontWeight: "600" },
-  stepTitle: { fontSize: 16, fontWeight: "700" },
-  stepBody: { fontSize: 14, lineHeight: 19 },
-  arrows: { flexDirection: "row", gap: 8 },
-  arrow: {
-    width: 44,
+  foldedText: { flex: 1, fontSize: 15, fontWeight: "600" },
+  foldedAction: { fontSize: 15, fontWeight: "600" },
+  top: {
+    position: "absolute",
+    top: 8,
+    left: 10,
+    right: 10,
+    flexDirection: "row",
+    justifyContent: "space-between",
+  },
+  pill: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    height: 28,
+    paddingHorizontal: 10,
+    borderRadius: 14,
+    borderWidth: StyleSheet.hairlineWidth,
+  },
+  pillText: { fontSize: 13, fontWeight: "600" },
+  dot: { width: 7, height: 7, borderRadius: 4 },
+  bottom: {
+    position: "absolute",
+    left: 0,
+    right: 0,
+    bottom: 8,
+    alignItems: "center",
+  },
+  stepper: {
+    flexDirection: "row",
+    alignItems: "center",
     height: 44,
-    borderWidth: 1,
-    borderRadius: 10,
+    borderRadius: 22,
+    borderWidth: StyleSheet.hairlineWidth,
+    paddingHorizontal: 4,
+  },
+  stepperMiddle: {
+    alignItems: "center",
+    gap: 4,
+    minWidth: 150,
+    paddingHorizontal: 6,
+  },
+  stepTitle: { fontSize: 14, fontWeight: "700" },
+  pips: { flexDirection: "row", gap: 4 },
+  pip: { height: 4, borderRadius: 2 },
+  arrow: {
+    width: 36,
+    height: 36,
     alignItems: "center",
     justifyContent: "center",
   },
-  arrowGlyph: { fontSize: 24, lineHeight: 28, fontWeight: "500" },
+  arrowGlyph: { fontSize: 24, lineHeight: 26, fontWeight: "500" },
 });

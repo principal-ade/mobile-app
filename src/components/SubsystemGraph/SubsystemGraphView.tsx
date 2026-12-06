@@ -87,6 +87,9 @@ interface SubsystemGraphViewProps {
   onToggleFrame?: (id: string) => void;
   /** Show the zoom buttons. Leave them off where the graph is small. */
   controls?: boolean;
+  /** Height at the top and bottom covered by overlays; the focus is framed clear of them. */
+  insetTop?: number;
+  insetBottom?: number;
   style?: StyleProp<ViewStyle>;
 }
 
@@ -208,6 +211,8 @@ export function SubsystemGraphView({
   onSelect,
   onToggleFrame,
   controls = true,
+  insetTop = 0,
+  insetBottom = 0,
   style,
 }: SubsystemGraphViewProps) {
   const { theme } = useTheme();
@@ -245,14 +250,17 @@ export function SubsystemGraphView({
       const margin = Math.min(MARGIN, size.width * 0.06);
       const fitted = Math.min(
         (size.width - margin * 2) / rect.width,
-        (size.height - margin * 2) / rect.height,
+        (size.height - insetTop - insetBottom - margin * 2) / rect.height,
         1,
       );
       const next = Math.max(MIN_SCALE, fitted);
       const target = {
         scale: next,
         x: (size.width - rect.width * next) / 2 - rect.x * next,
-        y: (size.height - rect.height * next) / 2 - rect.y * next,
+        y:
+          insetTop +
+          (size.height - insetTop - insetBottom - rect.height * next) / 2 -
+          rect.y * next,
       };
       if (!animate) {
         apply(target);
@@ -272,7 +280,7 @@ export function SubsystemGraphView({
         glide(translateY, target.y),
       ]).start();
     },
-    [apply, scale, translateX, translateY],
+    [apply, scale, translateX, translateY, insetTop, insetBottom],
   );
 
   const focused = useMemo(() => resolveFocus(graph, focus), [graph, focus]);

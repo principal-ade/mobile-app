@@ -261,6 +261,11 @@ function PhoneChat() {
   const { state, handleToolCall, goTo, reset } = useAgentWalkthrough();
   const [played, setPlayed] = useState(0);
   const [collapsed, setCollapsed] = useState(false);
+  // The thread: what was said, plus each stop the Bot showed, in its words.
+  const [log, setLog] = useState<
+    (ScriptEvent | { kind: "stop"; index: number })[]
+  >([]);
+  const byHand = useRef(false);
   const thread = useRef<ScrollView>(null);
 
   useEffect(() => {
@@ -268,10 +273,26 @@ function PhoneChat() {
     const event = PHONE_SCRIPT[played];
     const timer = setTimeout(() => {
       if (event.kind === "tool") handleToolCall(event.call);
+      setLog((current) => [...current, event]);
       setPlayed(played + 1);
     }, event.wait);
     return () => clearTimeout(timer);
   }, [played, handleToolCall]);
+
+  // A stop the Bot moves to is said in the thread. One the person steps to is not.
+  const activeStop = state.steps.length > 0 ? state.activeIndex : -1;
+  useEffect(() => {
+    if (activeStop < 0) return;
+    if (byHand.current) {
+      byHand.current = false;
+      return;
+    }
+    setLog((current) => [...current, { kind: "stop", index: activeStop }]);
+  }, [activeStop]);
+  const stepTo = (index: number) => {
+    byHand.current = index !== state.activeIndex;
+    goTo(index);
+  };
 
   const surface = theme.colors.backgroundSecondary;
   return (
@@ -299,6 +320,7 @@ function PhoneChat() {
         <Pressable
           onPress={() => {
             reset();
+            setLog([]);
             setCollapsed(false);
             setPlayed(0);
           }}
@@ -321,7 +343,7 @@ function PhoneChat() {
           title="Booking model"
           steps={state.steps}
           activeIndex={state.activeIndex}
-          onChangeIndex={goTo}
+          onChangeIndex={stepTo}
           following={state.following}
           collapsed={collapsed}
           onToggleCollapsed={() => setCollapsed((value) => !value)}
@@ -336,8 +358,44 @@ function PhoneChat() {
           thread.current?.scrollToEnd({ animated: true })
         }
       >
-        {PHONE_SCRIPT.slice(0, played).map((event, index) =>
-          event.kind === "tool" ? (
+        {log.map((event, index) =>
+          event.kind === "stop" ? (
+            <Pressable
+              key={index}
+              onPress={() => {
+                setCollapsed(false);
+                stepTo(event.index);
+              }}
+              style={{
+                borderLeftWidth: 3,
+                borderLeftColor:
+                  event.index === state.activeIndex
+                    ? theme.colors.primary
+                    : theme.colors.border,
+                paddingLeft: 10,
+                gap: 2,
+              }}
+            >
+              <Text
+                style={{
+                  color: theme.colors.text,
+                  fontSize: 15,
+                  fontWeight: "700",
+                }}
+              >
+                {state.steps[event.index]?.title}
+              </Text>
+              <Text
+                style={{
+                  color: theme.colors.text,
+                  fontSize: 15,
+                  lineHeight: 21,
+                }}
+              >
+                {state.steps[event.index]?.body}
+              </Text>
+            </Pressable>
+          ) : event.kind === "tool" ? (
             <Text
               key={index}
               style={{ color: theme.colors.textMuted, fontSize: 14 }}
