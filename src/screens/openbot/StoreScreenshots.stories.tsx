@@ -95,6 +95,102 @@ const THREAD: OpenBotMessage[] = [
   },
 ];
 
+/** A reply that shows a subsystem model, as the server returns it. */
+const MODEL_THREAD: OpenBotMessage[] = [
+  {
+    id: "s1",
+    role: "user",
+    content: "How does sign-in work?",
+    createdAt: ago(3),
+    state: "delivered",
+  },
+  {
+    id: "s2",
+    role: "assistant",
+    createdAt: ago(2),
+    content:
+      "Three hops, from the screen to the token store.",
+    toolCalls: [
+      {
+        id: "c1",
+        name: "open_subsystem_model",
+        args: {
+          title: "Sign-in",
+          model: {
+            components: [
+              {
+                alias: "screen",
+                name: "SignInScreen",
+                construct: "function",
+                symbol: "SignInScreen",
+              },
+              {
+                alias: "auth",
+                name: "AuthService",
+                construct: "class",
+                symbol: "AuthService",
+              },
+              {
+                alias: "server",
+                name: "Auth server",
+                construct: "external",
+                role: "service",
+              },
+              {
+                alias: "tokens",
+                name: "TokenStore",
+                construct: "class",
+                symbol: "TokenStore",
+              },
+            ],
+            trails: [
+              {
+                id: "sign-in",
+                title: "Sign in",
+                steps: [
+                  { from: "screen", to: "auth", mechanism: "calls" },
+                  { from: "auth", to: "server", mechanism: "calls" },
+                  { from: "auth", to: "tokens", mechanism: "writes" },
+                ],
+              },
+            ],
+          },
+        },
+      },
+      {
+        id: "c2",
+        name: "subsystem_model_guided_walkthrough",
+        args: {
+          question: "How does sign-in work?",
+          steps: [
+            {
+              id: "ask",
+              title: "Start sign-in",
+              trailId: "sign-in",
+              stepIndex: 0,
+              body: "The screen hands the code to AuthService.",
+            },
+            {
+              id: "trade",
+              title: "Trade the code",
+              trailId: "sign-in",
+              stepIndex: 1,
+              body: "AuthService swaps it for tokens.",
+            },
+            {
+              id: "keep",
+              title: "Keep the tokens",
+              trailId: "sign-in",
+              stepIndex: 2,
+              body: "They are written to the store.",
+            },
+          ],
+        },
+      },
+    ],
+  },
+];
+
 const WORKING: OpenBotMessage[] = [
   {
     id: "w1",
@@ -280,8 +376,27 @@ export const S01Bots: Story = {
   ),
 };
 
-export const S02Conversation: Story = {
-  name: "02 Conversation",
+export const S02Model: Story = {
+  name: "02 Model",
+  render: () => (
+    <Shot
+      caption="See how the code fits together"
+      detail="Your Bot draws it and walks you through"
+      phone={{ width: 360, height: 720 }}
+    >
+      <ChatView
+        bot={BOTS[0]}
+        messages={MODEL_THREAD}
+        onSend={noop}
+        onBack={noop}
+        initialStop={1}
+      />
+    </Shot>
+  ),
+};
+
+export const S03Conversation: Story = {
+  name: "03 Conversation",
   render: () => (
     <Shot
       caption="Codebase comprehension in the palm of your hand"
@@ -292,8 +407,8 @@ export const S02Conversation: Story = {
   ),
 };
 
-export const S03Working: Story = {
-  name: "03 Working",
+export const S04Working: Story = {
+  name: "04 Working",
   render: () => (
     <Shot
       caption="See your Bot at work"
@@ -304,8 +419,8 @@ export const S03Working: Story = {
   ),
 };
 
-export const S04NewChat: Story = {
-  name: "04 New chat",
+export const S05NewChat: Story = {
+  name: "05 New chat",
   render: () => (
     <Shot
       caption="Start with a question"
@@ -316,8 +431,8 @@ export const S04NewChat: Story = {
   ),
 };
 
-export const S05You: Story = {
-  name: "05 You",
+export const S06You: Story = {
+  name: "06 You",
   render: () => (
     <Shot
       caption="Your team of Bots"

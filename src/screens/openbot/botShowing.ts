@@ -93,10 +93,17 @@ export interface OpenShowing {
  * person is watching opens its model and, if the Bot asked, walks it; older
  * replies open only when tapped.
  */
-export function useBotShowing(messages: OpenBotMessage[], working: boolean) {
+export function useBotShowing(
+  messages: OpenBotMessage[],
+  working: boolean,
+  /** Start with the latest showing already open at this stop. */
+  initialStop?: number,
+) {
   const showings = useMemo(() => botShowings(messages), [messages]);
-  const [openId, setOpenId] = useState<string | null>(null);
-  const [activeIndex, setActiveIndex] = useState(0);
+  const [openId, setOpenId] = useState<string | null>(() =>
+    initialStop === undefined ? null : ([...showings.keys()].pop() ?? null),
+  );
+  const [activeIndex, setActiveIndex] = useState(initialStop ?? 0);
   const [following, setFollowing] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
   const showing = openId ? showings.get(openId) : undefined;

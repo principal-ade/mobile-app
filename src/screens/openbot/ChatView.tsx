@@ -51,6 +51,11 @@ interface ChatViewProps {
   /** Open the pending approval where it can be answered. */
   onReviewApproval?: () => void;
   onBack?: () => void;
+  /**
+   * Start with the model from the latest reply that shows one already open, at
+   * this stop. Without it a model opens only when its reply lands, or on a tap.
+   */
+  initialStop?: number;
 }
 
 /** How long the Bot's face talks after a reply lands. */
@@ -76,6 +81,7 @@ export function ChatView({
   onRetry,
   onReviewApproval,
   onBack,
+  initialStop,
 }: ChatViewProps) {
   const { theme } = useTheme();
   const insets = useSafeAreaInsets();
@@ -113,8 +119,11 @@ export function ChatView({
     open: openShowing,
     goTo,
     setFolded,
-  } = useBotShowing(messages, working);
+  } = useBotShowing(messages, working, initialStop);
+  // The model takes a share of this screen's own height, which is not the
+  // window's when the chat is one pane of several.
   const { height: windowHeight } = useWindowDimensions();
+  const [screenHeight, setScreenHeight] = useState(windowHeight);
   const inputRef = useRef<TextInput>(null);
   const modelOpen = Boolean(shown?.graph) && !shown?.collapsed;
   const composerSize = useRef(new Animated.Value(1)).current;
@@ -174,6 +183,7 @@ export function ChatView({
     <KeyboardAvoidingView
       style={[styles.container, { backgroundColor: theme.colors.background }]}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      onLayout={(event) => setScreenHeight(event.nativeEvent.layout.height)}
     >
       <View
         style={[
@@ -374,7 +384,7 @@ export function ChatView({
             if (shown.collapsed) inputRef.current?.blur();
             setFolded(!shown.collapsed);
           }}
-          graphHeight={Math.round(Math.min(420, Math.max(260, windowHeight * 0.42)))}
+          graphHeight={Math.round(Math.min(440, Math.max(280, screenHeight * 0.48)))}
           edge="top"
           accessory={
             <TouchableOpacity
