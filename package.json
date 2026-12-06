@@ -32,6 +32,8 @@
     "@principal-ade/industry-theme": "^0.1.24",
     "@principal-ai/file-city-builder": "^0.4.9",
     "@principal-ai/principal-view-core": "^0.28.7",
+    "@principal-ai/subsystems-core": "^0.53.2",
+    "@principal-ai/subsystems-react": "^0.58.0",
     "@react-native-community/datetimepicker": "^8.6.0",
     "@react-navigation/bottom-tabs": "^7.15.8",
     "@react-navigation/material-top-tabs": "^7.4.23",
