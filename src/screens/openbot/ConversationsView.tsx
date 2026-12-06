@@ -88,7 +88,7 @@ export function ConversationsView({
                     style={styles.botChip}
                     onPress={() => onStartChat(bot)}
                   >
-                    <BotAvatar id={bot.id} name={bot.name} size={56} />
+                    <BotAvatar id={bot.id} name={bot.name} size={56} animated />
                     <Text
                       style={[styles.botChipName, { color: theme.colors.text }]}
                       numberOfLines={1}
@@ -141,6 +141,9 @@ export function ConversationsView({
                       <BotAvatar
                         id={conversation.agentIds[0] ?? conversation.id}
                         name={botName(conversation)}
+                        expression={conversation.active ? 'thinking' : 'neutral'}
+                        animated={conversation.active}
+                        onCard
                       />
                       <View style={styles.rowText}>
                         <View style={styles.rowTop}>

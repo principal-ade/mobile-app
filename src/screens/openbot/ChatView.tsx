@@ -133,7 +133,23 @@ export function ChatView({
             <LucideIcon name="ChevronLeft" size={26} color={theme.colors.text} />
           </TouchableOpacity>
         ) : null}
-        <BotAvatar id={bot.id} name={bot.name} size={34} />
+        <BotAvatar
+          id={bot.id}
+          name={bot.name}
+          size={38}
+          animated
+          // The face follows the turn: thinking while it works, startled when it needs a
+          // decision, glum when a message didn't get through.
+          expression={
+            working
+              ? 'thinking'
+              : needsApproval
+                ? 'surprised'
+                : lastMine?.state === 'failed'
+                  ? 'sad'
+                  : 'neutral'
+          }
+        />
         <View style={styles.headerText}>
           <Text style={[styles.headerName, { color: theme.colors.text }]} numberOfLines={1}>
             {bot.name}
@@ -156,7 +172,7 @@ export function ChatView({
           </View>
         ) : messages.length === 0 ? (
           <View style={styles.centered}>
-            <BotAvatar id={bot.id} name={bot.name} size={64} />
+            <BotAvatar id={bot.id} name={bot.name} size={72} expression="happy" animated />
             <Text style={[styles.emptyTitle, { color: theme.colors.text }]}>
               Start a conversation with {bot.name}
             </Text>
