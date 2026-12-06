@@ -21,6 +21,7 @@
     "deploy:testflight": "./scripts/deploy-testflight.sh",
     "storybook": "storybook dev -p 6006",
     "build-storybook": "storybook build",
+    "test:stories": "vitest run --project stories",
     "prepare": "husky"
   },
   "dependencies": {
