@@ -241,6 +241,18 @@ export async function getHistory(conversationId: string, agentId: string): Promi
       handedTo = [];
     }
   });
+  // A Bot often says what it is about to do and only then does it, ending its turn on the
+  // call with no more words. What it did after its last words belongs with those words.
+  if (pendingCalls.length > 0 || handedTo.length > 0) {
+    for (let at = messages.length - 1; at >= 0; at -= 1) {
+      const last = messages[at];
+      if (!last || last.role === 'user') break;
+      if (last.answeredBy) continue;
+      if (pendingCalls.length > 0) last.toolCalls = [...(last.toolCalls ?? []), ...pendingCalls];
+      if (handedTo.length > 0) last.handedTo = [...(last.handedTo ?? []), ...handedTo];
+      break;
+    }
+  }
   return messages;
 }
 
