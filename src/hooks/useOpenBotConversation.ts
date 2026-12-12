@@ -31,6 +31,8 @@ export function useOpenBotConversation(agentId: string, initialConversationId?: 
   const [messages, setMessages] = useState<OpenBotMessage[]>([]);
   const [isLoading, setIsLoading] = useState(Boolean(initialConversationId));
   const conversationRef = useRef(initialConversationId);
+  // The same id as state, for a screen that names the conversation it is showing.
+  const [conversationId, setConversationId] = useState(initialConversationId);
   const alive = useRef(true);
 
   useEffect(() => {
@@ -80,6 +82,7 @@ export function useOpenBotConversation(agentId: string, initialConversationId?: 
       try {
         conversationRef.current ??= (await startConversation(agentId)).id;
         const conversationId = conversationRef.current;
+        if (alive.current) setConversationId(conversationId);
         const sent = await sendMessage({
           conversationId,
           agentId,
@@ -138,5 +141,5 @@ export function useOpenBotConversation(agentId: string, initialConversationId?: 
     [deliver],
   );
 
-  return { messages, isLoading, send, retry };
+  return { messages, isLoading, send, retry, conversationId };
 }

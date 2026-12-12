@@ -167,6 +167,21 @@ export function relativeTime(iso: string | undefined, now: number = Date.now()):
   return days < 7 ? `${days}d` : `${Math.round(days / 7)}w`;
 }
 
+/**
+ * What a conversation is called in a list of them. The server names most
+ * conversations after their Bot, which tells several with one Bot apart no
+ * better than a face does, so those go by the latest thing said in them.
+ */
+export function sessionTitle(
+  conversation: Pick<OpenBotConversation, 'name' | 'lastMessage'>,
+  botNames: string[] = [],
+): string {
+  const name = conversation.name.trim();
+  if (name && !botNames.includes(name)) return name;
+  const said = conversation.lastMessage?.trim().split('\n')[0];
+  return said || name || 'New conversation';
+}
+
 /** Which heading a conversation sits under in the list. */
 export type DayGroup = 'Today' | 'Yesterday' | 'Older';
 

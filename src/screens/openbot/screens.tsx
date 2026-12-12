@@ -22,7 +22,7 @@ import { ChatView } from './ChatView';
 import { ConnectGitHubGate } from './ConnectGitHubGate';
 import { ConversationsView } from './ConversationsView';
 import { SignInView } from './SignInView';
-import type { OpenBotBot } from './types';
+import type { OpenBotBot, OpenBotConversation } from './types';
 
 type RootNavigation = NavigationProp<RootStackParamList>;
 
@@ -67,8 +67,9 @@ export function ChatListScreen() {
     return (
       <PrincipalChat
         bot={principal}
-        conversationId={conversations.find((item) => item.agentIds.includes(principal.id))?.id}
+        conversations={conversations.filter((item) => item.agentIds.includes(principal.id))}
         experts={bots.filter((bot) => bot.id !== principal.id)}
+        onReload={reload}
       />
     );
   }
@@ -95,20 +96,56 @@ export function ChatListScreen() {
   );
 }
 
-/** The Chat tab for someone with a principal Bot: one conversation, opened straight away. */
-function PrincipalChat({
-  bot,
-  conversationId,
-  experts,
-}: {
+interface PrincipalChatProps {
   bot: OpenBotBot;
-  conversationId?: string;
+  /** Every conversation with the principal Bot, newest first. */
+  conversations: OpenBotConversation[];
   experts: OpenBotBot[];
-}) {
-  // The latest conversation with it is continued; with none, the first message starts one.
+  onReload: () => void;
+}
+
+/**
+ * The Chat tab for someone with a principal Bot: a conversation, opened straight
+ * away, with the others one panel away.
+ */
+function PrincipalChat(props: PrincipalChatProps) {
+  // The latest conversation is continued; with none, the first message starts one.
   // Held from the first look, so the list reloading behind a reply does not restart the thread.
-  const [continued] = useState(conversationId);
-  const { messages, isLoading, send, retry } = useOpenBotConversation(bot.id, continued);
+  // `turn` remounts the thread, so picking New twice gives a fresh one both times.
+  const [session, setSession] = useState<{ turn: number; id?: string }>(() => ({
+    turn: 0,
+    id: props.conversations[0]?.id,
+  }));
+  return (
+    <PrincipalSession
+      key={session.turn}
+      {...props}
+      conversationId={session.id}
+      onPick={(id) => setSession((current) => ({ turn: current.turn + 1, id }))}
+    />
+  );
+}
+
+function PrincipalSession({
+  bot,
+  conversations,
+  experts,
+  onReload,
+  conversationId: opened,
+  onPick,
+}: PrincipalChatProps & {
+  conversationId?: string;
+  /** Open another conversation, or a new one with no id. */
+  onPick: (conversationId?: string) => void;
+}) {
+  const { messages, isLoading, send, retry, conversationId } = useOpenBotConversation(
+    bot.id,
+    opened,
+  );
+  const current = conversations.find((item) => item.id === conversationId);
+  // A name the person or the server gave the conversation; otherwise the view
+  // names it by its first message.
+  const named = current && current.name.trim() !== bot.name ? current.name.trim() : '';
   return (
     <ChatView
       bot={bot}
@@ -119,6 +156,15 @@ function PrincipalChat({
       onRetry={retry}
       onReviewApproval={() => void Linking.openURL(openBotConfig.baseUrl)}
       aboveTabBar
+      {...(named ? { title: named } : null)}
+      sessions={{
+        conversations,
+        currentId: conversationId,
+        bots: [bot],
+        onOpen: (conversation) => onPick(conversation.id),
+        onNew: () => onPick(undefined),
+        onShow: onReload,
+      }}
     />
   );
 }

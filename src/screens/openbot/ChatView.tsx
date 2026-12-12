@@ -33,6 +33,8 @@ import { LucideIcon } from '../../components/LucideIcon';
 import { BotAvatar } from './BotAvatar';
 import { SubsystemDock } from '../../components/SubsystemGraph/SubsystemDock';
 import { BotMarkdown } from './BotMarkdown';
+import { SessionsPanel } from './SessionsPanel';
+import type { ChatSessions } from './SessionsPanel';
 import { useBotShowing } from './botShowing';
 import type { BotShowing, OpenShowing } from './botShowing';
 import { awaitedBots, clockTime, elapsedLabel, progressLabel } from './types';
@@ -56,6 +58,16 @@ interface ChatViewProps {
   /** Open the pending approval where it can be answered. */
   onReviewApproval?: () => void;
   onBack?: () => void;
+  /**
+   * What this conversation is called, at the top. Without it the conversation
+   * goes by the first thing the person said in it.
+   */
+  title?: string;
+  /**
+   * The person's other conversations. Given, the header carries a button that
+   * slides them in from the left, in place of Back.
+   */
+  sessions?: ChatSessions;
   /** The screen sits above a tab bar, which already clears the bottom of the device. */
   aboveTabBar?: boolean;
   /**
@@ -64,9 +76,6 @@ interface ChatViewProps {
    */
   initialStop?: number;
 }
-
-/** How long the Bot's face talks after a reply lands. */
-const SPEAKING_MS = 2600;
 
 /** Re-renders once a second while `active`, for the working timer. */
 function useNow(active: boolean): number {
@@ -89,6 +98,8 @@ export function ChatView({
   experts,
   onReviewApproval,
   onBack,
+  title,
+  sessions,
   aboveTabBar,
   initialStop,
 }: ChatViewProps) {
@@ -117,18 +128,13 @@ export function ChatView({
     : messages;
   const canSend = draft.trim().length > 0 && !working;
 
-  // When a reply lands, the Bot's face talks for a moment.
-  const [speaking, setSpeaking] = useState(false);
-  const wasWorking = useRef(false);
-  const replied = last?.role === 'assistant';
-  useEffect(() => {
-    const justReplied = wasWorking.current && !working && replied;
-    wasWorking.current = working;
-    if (!justReplied) return;
-    setSpeaking(true);
-    const timer = setTimeout(() => setSpeaking(false), SPEAKING_MS);
-    return () => clearTimeout(timer);
-  }, [working, replied]);
+  // The top of the screen names the conversation. The Bot's face is kept for
+  // where it is doing something: the pill while it works, and a new conversation.
+  const heading =
+    title ??
+    messages.find((message) => message.role === 'user')?.content.trim().split('\n')[0] ??
+    'New conversation';
+  const [sessionsOpen, setSessionsOpen] = useState(false);
 
   // The model takes a share of this screen's own height, which is not the
   // window's when the chat is one pane of several.
@@ -221,47 +227,35 @@ export function ChatView({
           { paddingTop: insets.top + 8, borderBottomColor: theme.colors.border },
         ]}
       >
-        {onBack ? (
+        {sessions ? (
+          <TouchableOpacity
+            onPress={() => {
+              inputRef.current?.blur();
+              sessions.onShow?.();
+              setSessionsOpen(true);
+            }}
+            style={styles.headerButton}
+            accessibilityRole="button"
+            accessibilityLabel="Conversations"
+          >
+            <LucideIcon name="PanelLeft" size={22} color={theme.colors.text} />
+          </TouchableOpacity>
+        ) : onBack ? (
           <TouchableOpacity
             onPress={onBack}
-            hitSlop={12}
-            style={styles.back}
+            style={styles.headerButton}
             accessibilityLabel="Back"
           >
             <LucideIcon name="ChevronLeft" size={26} color={theme.colors.text} />
           </TouchableOpacity>
         ) : null}
-        <BotAvatar
-          id={bot.id}
-          name={bot.name}
-          size={38}
-          animated
-          // The face follows the turn: thinking while it works, talking as the reply
-          // lands, startled when it needs a decision, glum when a message didn't get through.
-          expression={
-            working
-              ? 'thinking'
-              : speaking
-                ? 'talking'
-                : needsApproval
-                ? 'surprised'
-                : lastMine?.state === 'failed'
-                  ? 'sad'
-                  : 'neutral'
-          }
-        />
         <View style={styles.headerText}>
           <Text style={[styles.headerName, { color: theme.colors.text }]} numberOfLines={1}>
+            {heading}
+          </Text>
+          <Text style={[styles.headerSub, { color: theme.colors.textSecondary }]} numberOfLines={1}>
             {bot.name}
           </Text>
-          {bot.description ? (
-            <Text
-              style={[styles.headerSub, { color: theme.colors.textSecondary }]}
-              numberOfLines={1}
-            >
-              {bot.description}
-            </Text>
-          ) : null}
         </View>
       </View>
 
@@ -542,6 +536,14 @@ export function ChatView({
       </Animated.View>
       {/* With the composer away, the model still clears the home indicator. */}
       {modelOpen ? <View style={{ height: insets.bottom }} /> : null}
+      {sessions ? (
+        <SessionsPanel
+          {...sessions}
+          open={sessionsOpen}
+          onClose={() => setSessionsOpen(false)}
+          aboveTabBar={aboveTabBar}
+        />
+      ) : null}
     </KeyboardAvoidingView>
   );
 }
@@ -645,13 +647,19 @@ const styles = StyleSheet.create({
   header: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
-    paddingHorizontal: 12,
-    paddingBottom: 10,
+    gap: 2,
+    paddingHorizontal: 4,
+    paddingBottom: 6,
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
-  back: { marginRight: -2 },
-  headerText: { flex: 1 },
+  headerButton: {
+    width: TOUCH_TARGET,
+    height: TOUCH_TARGET,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  // With no button before it, the name keeps the screen's own margin.
+  headerText: { flex: 1, minHeight: TOUCH_TARGET, justifyContent: 'center', paddingRight: 12 },
   headerName: {
     fontSize: 16,
     fontWeight: '600',

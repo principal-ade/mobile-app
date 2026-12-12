@@ -363,6 +363,62 @@ export const Conversation: Story = {
   ),
 };
 
+/** One Bot, several conversations: what the principal Bot's Chat tab looks like. */
+const SESSIONS: OpenBotConversation[] = [
+  {
+    id: 's1',
+    name: 'Atlas',
+    agentIds: ['bot-atlas'],
+    lastMessage: 'There is a trail for the sign-in flow if you want to walk it first.',
+    lastMessageAt: ago(4),
+  },
+  {
+    id: 's2',
+    name: 'Release notes for 2.4',
+    agentIds: ['bot-atlas'],
+    working: true,
+    lastMessageAt: ago(1),
+  },
+  {
+    id: 's3',
+    name: 'Atlas',
+    agentIds: ['bot-atlas'],
+    lastMessage: 'Three new issues since yesterday, one looks like a duplicate.',
+    lastMessageAt: ago(60 * 26),
+  },
+  {
+    id: 's4',
+    name: 'Atlas',
+    agentIds: ['bot-atlas'],
+    lastMessage: 'The dock lays the graph out left to right on a wide screen.',
+    lastMessageAt: ago(60 * 24 * 5),
+  },
+];
+
+/** The principal Bot's chat: the header's button slides the other conversations in. */
+function WithSessions() {
+  const [currentId, setCurrentId] = useState<string | undefined>('s1');
+  return (
+    <WithTabs active="Chat">
+      <ChatView
+        bot={BOTS[0]}
+        messages={currentId === 's1' ? THREAD : []}
+        onSend={noop}
+        aboveTabBar
+        sessions={{
+          conversations: SESSIONS,
+          currentId,
+          bots: [BOTS[0]],
+          onOpen: (conversation) => setCurrentId(conversation.id),
+          onNew: () => setCurrentId(undefined),
+        }}
+      />
+    </WithTabs>
+  );
+}
+
+export const ConversationWithSessions: Story = { render: () => <WithSessions /> };
+
 export const ConversationBotWorking: Story = {
   render: () => (
     <Phone>
