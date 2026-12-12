@@ -419,6 +419,102 @@ function WithSessions() {
 
 export const ConversationWithSessions: Story = { render: () => <WithSessions /> };
 
+/** A reply that offers things to pick from: tapping one sends it as the next message. */
+const OFFERS: OpenBotMessage[] = [
+  {
+    id: 'o1',
+    role: 'user',
+    content: 'Which open source repos can I ask you about?',
+    createdAt: ago(2),
+    state: 'delivered',
+  },
+  {
+    id: 'o2',
+    role: 'assistant',
+    createdAt: ago(1),
+    content: 'These are the public repos I follow. Pick one and I\'ll show you a recent change.',
+    toolCalls: [
+      {
+        id: 'call-options',
+        name: 'showOptions',
+        args: {
+          title: 'Repositories',
+          caption: 'With the people who changed each one most recently',
+          options: [
+            {
+              title: 'next.js',
+              image: 'https://github.com/vercel.png',
+              detail: 'The React framework',
+              faces: [
+                'https://github.com/timneutkens.png',
+                'https://github.com/ijjk.png',
+                'https://github.com/sokra.png',
+                'https://github.com/huozhi.png',
+              ],
+              message: 'Show me a recent change in vercel/next.js',
+            },
+            {
+              title: 'opencode',
+              image: 'https://github.com/anomalyco.png',
+              detail: 'An open source coding agent for the terminal',
+              faces: [
+                'https://github.com/thdxr.png',
+                'https://github.com/adamdotdevin.png',
+                'https://github.com/rekram1-node.png',
+              ],
+              message: 'Show me a recent change in anomalyco/opencode',
+            },
+            {
+              title: 'core',
+              image: 'https://github.com/home-assistant.png',
+              detail: 'Home automation that puts local control and privacy first',
+              faces: [
+                'https://github.com/balloob.png',
+                'https://github.com/frenck.png',
+                'https://github.com/bdraco.png',
+                'https://github.com/emontnemery.png',
+                'https://github.com/joostlek.png',
+              ],
+              message: 'Show me a recent change in home-assistant/core',
+            },
+            {
+              title: 'sentry',
+              image: 'https://github.com/getsentry.png',
+              detail: 'Error tracking and performance monitoring',
+              faces: [
+                'https://github.com/mitsuhiko.png',
+                'https://github.com/dcramer.png',
+              ],
+              message: 'Show me a recent change in getsentry/sentry',
+            },
+          ],
+        },
+      },
+    ],
+  },
+];
+
+function OffersOptions() {
+  const [messages, setMessages] = useState(OFFERS);
+  return (
+    <Phone>
+      <ChatView
+        bot={BOTS[0]}
+        messages={messages}
+        onSend={(content) =>
+          setMessages((all) => [
+            ...all,
+            { id: `sent-${all.length}`, role: 'user', content, createdAt: ago(0), state: 'delivered' },
+          ])
+        }
+        onBack={noop}
+      />
+    </Phone>
+  );
+}
+
+export const ConversationOffersOptions: Story = { render: () => <OffersOptions /> };
+
 export const ConversationBotWorking: Story = {
   render: () => (
     <Phone>

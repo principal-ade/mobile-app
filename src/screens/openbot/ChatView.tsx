@@ -33,6 +33,7 @@ import { LucideIcon } from '../../components/LucideIcon';
 import { BotAvatar } from './BotAvatar';
 import { SubsystemDock } from '../../components/SubsystemGraph/SubsystemDock';
 import { BotMarkdown } from './BotMarkdown';
+import { OptionListCard, optionLists } from './OptionList';
 import { SessionsPanel } from './SessionsPanel';
 import type { ChatSessions } from './SessionsPanel';
 import { useBotShowing } from './botShowing';
@@ -180,6 +181,14 @@ export function ChatView({
   const show = (showing: BotShowing, at: number) => {
     inputRef.current?.blur();
     openShowing(showing, at);
+  };
+
+  /** An option the Bot offered, sent as the person's own message. A draft is left alone. */
+  const pick = (message: string) => {
+    if (working) return;
+    onSend(message);
+    atEndRef.current = true;
+    setAtEnd(true);
   };
 
   const send = () => {
@@ -346,6 +355,9 @@ export function ChatView({
                       onShow={(at) => show(showing, at)}
                     />
                   ) : null}
+                  {optionLists(message.toolCalls).map((list) => (
+                    <OptionListCard key={list.id} list={list} onPick={pick} disabled={working} />
+                  ))}
                   <View style={styles.meta}>
                     <TouchableOpacity
                       style={styles.metaButton}
