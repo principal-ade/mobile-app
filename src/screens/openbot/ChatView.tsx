@@ -38,8 +38,8 @@ import { SessionsPanel } from './SessionsPanel';
 import type { ChatSessions } from './SessionsPanel';
 import { useBotShowing } from './botShowing';
 import type { BotShowing, OpenShowing } from './botShowing';
-import { awaitedBots, clockTime, elapsedLabel, progressLabel } from './types';
-import type { OpenBotBot, OpenBotMessage } from './types';
+import { awaitedBots, clockTime, elapsedLabel, progressLabel, replySteps } from './types';
+import type { OpenBotBot, OpenBotMessage, ReplyStep } from './types';
 
 /** Closer to the end than this still counts as reading the latest message. */
 const AT_END_SLACK = 48;
@@ -51,6 +51,10 @@ interface ChatViewProps {
   isLoading?: boolean;
   onSend: (text: string) => void;
   onRetry?: (message: OpenBotMessage) => void;
+  /** Stop waiting for the reply being worked on. Given, the send button becomes Stop while the Bot works. */
+  onStop?: () => void;
+  /** Questions offered before the first one is asked. Tapping one sends it. */
+  suggestions?: string[];
   /**
    * Other Bots that may answer in this conversation, to put a description to
    * the name when one does.
@@ -96,6 +100,8 @@ export function ChatView({
   isLoading,
   onSend,
   onRetry,
+  onStop,
+  suggestions,
   experts,
   onReviewApproval,
   onBack,
@@ -284,6 +290,22 @@ export function ChatView({
                 {bot.description}
               </Text>
             ) : null}
+            {suggestions?.length ? (
+              <View style={styles.suggestions}>
+                {suggestions.map((question) => (
+                  <TouchableOpacity
+                    key={question}
+                    style={[styles.suggestion, { borderColor: theme.colors.border }]}
+                    onPress={() => onSend(question)}
+                    accessibilityRole="button"
+                  >
+                    <Text style={[styles.suggestionText, { color: theme.colors.text }]}>
+                      {question}
+                    </Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
+            ) : null}
           </View>
         ) : (
           <ScrollView
@@ -319,7 +341,8 @@ export function ChatView({
                         hitSlop={10}
                       >
                         <Text style={[styles.metaText, { color: theme.colors.error }]}>
-                          Not delivered{onRetry ? ' · Tap to retry' : ''}
+                          {message.stopped ? 'Stopped' : 'Not delivered'}
+                          {onRetry ? ' · Tap to retry' : ''}
                         </Text>
                       </TouchableOpacity>
                     ) : !grouped && message.createdAt ? (
@@ -347,6 +370,7 @@ export function ChatView({
                       </Text>
                     </View>
                   ) : null}
+                  <StepsLine steps={replySteps(message.toolCalls)} />
                   <BotMarkdown>{message.content}</BotMarkdown>
                   {showing ? (
                     <ShowingCard
@@ -524,25 +548,37 @@ export function ChatView({
               {...(Platform.OS === 'web' ? { numberOfLines: 1 } : null)}
               maxLength={16000}
             />
-            <TouchableOpacity
-              style={styles.sendTarget}
-              onPress={send}
-              disabled={!canSend}
-              accessibilityLabel="Send"
-            >
-              <View
-                style={[
-                  styles.send,
-                  { backgroundColor: canSend ? theme.colors.primary : theme.colors.muted },
-                ]}
+            {working && onStop ? (
+              <TouchableOpacity
+                style={styles.sendTarget}
+                onPress={onStop}
+                accessibilityLabel="Stop waiting for the reply"
               >
-                <LucideIcon
-                  name="ArrowUp"
-                  size={18}
-                  color={canSend ? theme.colors.background : theme.colors.textMuted}
-                />
-              </View>
-            </TouchableOpacity>
+                <View style={[styles.send, { backgroundColor: theme.colors.primary }]}>
+                  <LucideIcon name="Square" size={13} color={theme.colors.background} />
+                </View>
+              </TouchableOpacity>
+            ) : (
+              <TouchableOpacity
+                style={styles.sendTarget}
+                onPress={send}
+                disabled={!canSend}
+                accessibilityLabel="Send"
+              >
+                <View
+                  style={[
+                    styles.send,
+                    { backgroundColor: canSend ? theme.colors.primary : theme.colors.muted },
+                  ]}
+                >
+                  <LucideIcon
+                    name="ArrowUp"
+                    size={18}
+                    color={canSend ? theme.colors.background : theme.colors.textMuted}
+                  />
+                </View>
+              </TouchableOpacity>
+            )}
           </View>
         </View>
       </Animated.View>
@@ -557,6 +593,45 @@ export function ChatView({
         />
       ) : null}
     </KeyboardAvoidingView>
+  );
+}
+
+/** Above a reply: how many things the Bot did on the way to it. Opens to name each one. */
+function StepsLine({ steps }: { steps: ReplyStep[] }) {
+  const { theme } = useTheme();
+  const [open, setOpen] = useState(false);
+  if (steps.length === 0) return null;
+  return (
+    <View style={styles.steps}>
+      <TouchableOpacity
+        style={styles.stepsHead}
+        onPress={() => setOpen(!open)}
+        hitSlop={8}
+        accessibilityRole="button"
+        accessibilityState={{ expanded: open }}
+      >
+        <Text style={[styles.stepText, { color: theme.colors.textMuted }]}>
+          {steps.length === 1 ? '1 step' : `${steps.length} steps`}
+        </Text>
+        <LucideIcon
+          name={open ? 'ChevronDown' : 'ChevronRight'}
+          size={14}
+          color={theme.colors.textMuted}
+        />
+      </TouchableOpacity>
+      {open
+        ? steps.map((step) => (
+            <Text
+              key={step.id}
+              style={[styles.stepText, { color: theme.colors.textMuted }]}
+              numberOfLines={1}
+            >
+              {step.label}
+              {step.detail ? <Text style={styles.stepDetail}> {step.detail}</Text> : null}
+            </Text>
+          ))
+        : null}
+    </View>
   );
 }
 
@@ -646,6 +721,20 @@ const styles = StyleSheet.create({
   stopBody: { fontSize: 14, lineHeight: 20 },
   expert: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 6 },
   expertName: { fontSize: 14, fontWeight: '600' },
+  suggestions: { alignSelf: 'stretch', gap: 8, marginTop: 14 },
+  suggestion: {
+    borderWidth: StyleSheet.hairlineWidth,
+    borderRadius: 12,
+    minHeight: 44,
+    justifyContent: 'center',
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+  },
+  suggestionText: { fontSize: 15, lineHeight: 20 },
+  steps: { gap: 3, marginBottom: 6 },
+  stepsHead: { flexDirection: 'row', alignItems: 'center', gap: 4, alignSelf: 'flex-start' },
+  stepText: { fontSize: 13, lineHeight: 18 },
+  stepDetail: { opacity: 0.7 },
   showingFailed: { fontSize: 13, textAlign: 'center', paddingVertical: 8 },
   write: {
     width: 44,

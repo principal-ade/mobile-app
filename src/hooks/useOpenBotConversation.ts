@@ -34,6 +34,8 @@ export function useOpenBotConversation(agentId: string, initialConversationId?: 
   // The same id as state, for a screen that names the conversation it is showing.
   const [conversationId, setConversationId] = useState(initialConversationId);
   const alive = useRef(true);
+  // Messages the person stopped waiting on. Their polling ends at its next step.
+  const stopped = useRef(new Set<string>());
 
   useEffect(() => {
     alive.current = true;
@@ -98,8 +100,9 @@ export function useOpenBotConversation(agentId: string, initialConversationId?: 
         const startedAt = Date.now();
         while (alive.current && Date.now() - startedAt < GIVE_UP_MS) {
           await wait(POLL_MS);
+          if (stopped.current.has(local.id)) return;
           const { state, progress } = await getMessageState(conversationId, sent.id);
-          if (!alive.current) return;
+          if (!alive.current || stopped.current.has(local.id)) return;
           if (state === 'failed') break;
           if (settled(state)) {
             await readUntilAnswered(conversationId);
@@ -108,9 +111,9 @@ export function useOpenBotConversation(agentId: string, initialConversationId?: 
           // `accepted` keeps polling: the turn resumes once the person approves it.
           patch(local.id, { state, progress });
         }
-        if (alive.current) patch(local.id, { state: 'failed' });
+        if (alive.current && !stopped.current.has(local.id)) patch(local.id, { state: 'failed' });
       } catch {
-        if (alive.current) patch(local.id, { state: 'failed' });
+        if (alive.current && !stopped.current.has(local.id)) patch(local.id, { state: 'failed' });
       }
     },
     [agentId, readUntilAnswered],
@@ -134,12 +137,35 @@ export function useOpenBotConversation(agentId: string, initialConversationId?: 
 
   const retry = useCallback(
     (message: OpenBotMessage) => {
-      const again = { ...message, state: 'queued' as const, createdAt: new Date().toISOString() };
+      stopped.current.delete(message.id);
+      const again = {
+        ...message,
+        state: 'queued' as const,
+        stopped: false,
+        createdAt: new Date().toISOString(),
+      };
       patch(message.id, again);
       void deliver(again);
     },
     [deliver],
   );
 
-  return { messages, isLoading, send, retry, conversationId };
+  /**
+   * Stops waiting for the reply to the message being worked on. The Bot is not
+   * told: it may still finish, and trying again picks the same message back up.
+   */
+  const stop = useCallback(() => {
+    setMessages((current) => {
+      const last = current[current.length - 1];
+      if (last?.role !== 'user' || (last.state !== 'queued' && last.state !== 'running')) return current;
+      stopped.current.add(last.id);
+      return current.map((message) =>
+        message.id === last.id
+          ? { ...message, state: 'failed' as const, stopped: true, progress: undefined }
+          : message,
+      );
+    });
+  }, []);
+
+  return { messages, isLoading, send, retry, stop, conversationId };
 }

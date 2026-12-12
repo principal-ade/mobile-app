@@ -11,6 +11,7 @@ const ICON_PATHS: Record<string, string> = {
   Search: '<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>',
   ChevronLeft: '<path d="m15 18-6-6 6-6"/>',
   ChevronDown: '<path d="m6 9 6 6 6-6"/>',
+  Square: '<rect width="18" height="18" x="3" y="3" rx="2"/>',
   ChevronUp: '<path d="m18 15-6-6-6 6"/>',
   FileText: '<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/>',
   FileCode2: '<path d="M4 22h14a2 2 0 0 0 2-2V7l-5-5H6a2 2 0 0 0-2 2v4"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="m5 12-3 3 3 3"/><path d="m9 18 3-3-3-3"/>',

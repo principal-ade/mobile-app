@@ -108,6 +108,13 @@ interface PrincipalChatProps {
  * The Chat tab for someone with a principal Bot: a conversation, opened straight
  * away, with the others one panel away.
  */
+/** What a new conversation with the principal Bot offers to ask first. */
+const STARTERS = [
+  'Which open source repos can I ask you about?',
+  'What has changed most recently?',
+  'Where should I start reading in a repo?',
+];
+
 function PrincipalChat(props: PrincipalChatProps) {
   // The latest conversation is continued; with none, the first message starts one.
   // Held from the first look, so the list reloading behind a reply does not restart the thread.
@@ -138,7 +145,7 @@ function PrincipalSession({
   /** Open another conversation, or a new one with no id. */
   onPick: (conversationId?: string) => void;
 }) {
-  const { messages, isLoading, send, retry, conversationId } = useOpenBotConversation(
+  const { messages, isLoading, send, retry, stop, conversationId } = useOpenBotConversation(
     bot.id,
     opened,
   );
@@ -154,6 +161,8 @@ function PrincipalSession({
       experts={experts}
       onSend={send}
       onRetry={retry}
+      onStop={stop}
+      suggestions={STARTERS}
       onReviewApproval={() => void Linking.openURL(openBotConfig.baseUrl)}
       aboveTabBar
       {...(named ? { title: named } : null)}

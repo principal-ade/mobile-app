@@ -83,6 +83,11 @@ const THREAD: OpenBotMessage[] = [
     id: 'm4',
     role: 'assistant',
     createdAt: ago(5),
+    toolCalls: [
+      { id: 't1', name: 'mcp__trails__search_trails', args: { query: 'token refresh' } },
+      { id: 't2', name: 'mcp__trails__get_trail', args: { id: 'mobile-sign-in' } },
+      { id: 't3', name: 'computer_read_file', args: { path: 'src/services/AuthService.ts' } },
+    ],
     content: [
       'Retry once on a 401, behind a single shared refresh so two requests can\'t race:',
       '',
@@ -522,6 +527,7 @@ export const ConversationBotWorking: Story = {
         bot={BOTS[0]}
         messages={withLast('Can you also summarise what changed this week?', 'running')}
         onSend={noop}
+        onStop={noop}
         onBack={noop}
       />
     </Phone>
@@ -781,7 +787,17 @@ export const ConversationFailed: Story = {
 export const ConversationNew: Story = {
   render: () => (
     <Phone>
-      <ChatView bot={BOTS[1]} messages={[]} onSend={noop} onBack={noop} />
+      <ChatView
+        bot={BOTS[1]}
+        messages={[]}
+        onSend={noop}
+        onBack={noop}
+        suggestions={[
+          'Which open source repos can I ask you about?',
+          'What has changed most recently?',
+          'Where should I start reading in a repo?',
+        ]}
+      />
     </Phone>
   ),
 };

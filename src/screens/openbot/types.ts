@@ -75,6 +75,8 @@ export interface OpenBotMessage {
   toolCalls?: OpenBotToolCall[];
   /** Names of the Bots this reply handed the question to. Their answers follow as their own messages. */
   handedTo?: string[];
+  /** Only on the person's own message: they stopped waiting for the reply. The Bot may still finish it. */
+  stopped?: boolean;
   /** Set when another Bot wrote this message, answering a hand-off. */
   answeredBy?: { id: string; name?: string };
 }
@@ -127,6 +129,30 @@ function toolSubject(args: unknown): string {
     .filter((value) => value.length > 0 && value.length <= 48 && !value.includes('\n'))
     .slice(0, 2)
     .join(' · ');
+}
+
+/** One thing the Bot did on the way to a reply, in words. */
+export interface ReplyStep {
+  id: string;
+  label: string;
+  /** What it was done to: a trail, a repository, a file. */
+  detail?: string;
+}
+
+/**
+ * What the Bot did on the way to a reply, oldest first. Calls that are drawn as
+ * something of their own (a list to pick from, a model, a hand-off) are left out.
+ */
+export function replySteps(calls: OpenBotToolCall[] | undefined): ReplyStep[] {
+  return (calls ?? [])
+    .filter((call) => {
+      const own = call.name.split('__').pop() ?? call.name;
+      return !/^show[A-Z]/.test(own) && !own.includes('subsystem_model') && own !== 'message_bot';
+    })
+    .map((call) => {
+      const detail = toolSubject(call.args);
+      return { id: call.id, label: toolWords(call.name), ...(detail ? { detail } : {}) };
+    });
 }
 
 /** One line on what the Bot is doing right now, or null when it has not called a tool yet. */
