@@ -95,7 +95,7 @@ export function useOpenBotConversation(agentId: string, initialConversationId?: 
         const startedAt = Date.now();
         while (alive.current && Date.now() - startedAt < GIVE_UP_MS) {
           await wait(POLL_MS);
-          const { state } = await getMessageState(conversationId, sent.id);
+          const { state, progress } = await getMessageState(conversationId, sent.id);
           if (!alive.current) return;
           if (state === 'failed') break;
           if (settled(state)) {
@@ -103,7 +103,7 @@ export function useOpenBotConversation(agentId: string, initialConversationId?: 
             return;
           }
           // `accepted` keeps polling: the turn resumes once the person approves it.
-          patch(local.id, { state });
+          patch(local.id, { state, progress });
         }
         if (alive.current) patch(local.id, { state: 'failed' });
       } catch {

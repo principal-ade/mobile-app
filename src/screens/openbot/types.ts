@@ -50,6 +50,17 @@ export interface OpenBotToolCall {
   args: unknown;
 }
 
+/**
+ * What the Bot is doing while a sent message is `running`, as OpenBot reports it
+ * alongside the message's state. Gone once the reply lands.
+ */
+export interface OpenBotProgress {
+  /** Tools called so far this turn, oldest first. The last is the one running or just run. */
+  tools: OpenBotToolCall[];
+  /** The Bot's words so far. */
+  text?: string;
+}
+
 export interface OpenBotMessage {
   id: string;
   role: 'user' | 'assistant';
@@ -58,6 +69,8 @@ export interface OpenBotMessage {
   createdAt?: string;
   /** Only set on the person's own messages. */
   state?: OpenBotMessageState;
+  /** Only on the person's own message while the Bot works on it. */
+  progress?: OpenBotProgress;
   /** Only on the Bot's replies: every tool it called on the way to this reply, in order. */
   toolCalls?: OpenBotToolCall[];
   /** Names of the Bots this reply handed the question to. Their answers follow as their own messages. */
@@ -88,6 +101,40 @@ export function awaitedBots(messages: OpenBotMessage[]): string[] {
     }
   }
   return asked.slice(answered);
+}
+
+/** "mcp__trails__list_trails" gives "List trails": the tool's own name, in words. */
+function toolWords(name: string): string {
+  const own = name.split('__').pop() ?? name;
+  const words = own.replace(/[_-]+/g, ' ').replace(/([a-z])([A-Z])/g, '$1 $2').trim().toLowerCase();
+  return words ? words.charAt(0).toUpperCase() + words.slice(1) : name;
+}
+
+/** The short values among a call's arguments: which trail, which repository, which file. */
+function toolSubject(args: unknown): string {
+  let input = args;
+  if (typeof input === 'string') {
+    try {
+      input = JSON.parse(input);
+    } catch {
+      return '';
+    }
+  }
+  if (!input || typeof input !== 'object' || Array.isArray(input)) return '';
+  return Object.values(input)
+    .filter((value): value is string | number => typeof value === 'string' || typeof value === 'number')
+    .map(String)
+    .filter((value) => value.length > 0 && value.length <= 48 && !value.includes('\n'))
+    .slice(0, 2)
+    .join(' · ');
+}
+
+/** One line on what the Bot is doing right now, or null when it has not called a tool yet. */
+export function progressLabel(progress: OpenBotProgress | undefined): string | null {
+  const tool = progress?.tools[progress.tools.length - 1];
+  if (!tool) return null;
+  const subject = toolSubject(tool.args);
+  return subject ? `${toolWords(tool.name)} · ${subject}` : toolWords(tool.name);
 }
 
 export interface OpenBotAccount {

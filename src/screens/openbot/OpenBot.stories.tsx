@@ -376,6 +376,36 @@ export const ConversationBotWorking: Story = {
   ),
 };
 
+/** Mid-turn: the tool the Bot is on, with its reply as far as it has got. */
+export const ConversationBotWorkingOnATool: Story = {
+  render: () => (
+    <Phone>
+      <ChatView
+        bot={BOTS[0]}
+        messages={[
+          ...THREAD,
+          {
+            id: 'm5',
+            role: 'user',
+            content: 'Can you also summarise what changed this week?',
+            state: 'running',
+            createdAt: ago(0.2),
+            progress: {
+              tools: [
+                { id: 'c1', name: 'mcp__trails__list_trails', args: { repo: 'principal-ai/mobile-app' } },
+                { id: 'c2', name: 'mcp__trails__get_trail', args: { repo: 'principal-ai/mobile-app', trail: 'pr-412' } },
+              ],
+              text: 'I\'ll list this week\'s trails first.\n\nSeven merged. Opening the newest, pr-412.',
+            },
+          },
+        ]}
+        onSend={noop}
+        onBack={noop}
+      />
+    </Phone>
+  ),
+};
+
 export const ConversationNeedsApproval: Story = {
   render: () => (
     <Phone>

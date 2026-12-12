@@ -35,7 +35,7 @@ import { SubsystemDock } from '../../components/SubsystemGraph/SubsystemDock';
 import { BotMarkdown } from './BotMarkdown';
 import { useBotShowing } from './botShowing';
 import type { BotShowing, OpenShowing } from './botShowing';
-import { awaitedBots, clockTime, elapsedLabel } from './types';
+import { awaitedBots, clockTime, elapsedLabel, progressLabel } from './types';
 import type { OpenBotBot, OpenBotMessage } from './types';
 
 /** Closer to the end than this still counts as reading the latest message. */
@@ -109,6 +109,12 @@ export function ChatView({
   const waiting = !working && awaited.length > 0;
   const needsApproval = lastMine?.state === 'accepted';
   const now = useNow(working);
+  // What the Bot is doing mid-turn: the tool it is on, and its reply as far as it has got.
+  const doing = working ? progressLabel(lastMine?.progress) : null;
+  const soFar = working ? lastMine?.progress?.text : undefined;
+  const thread: OpenBotMessage[] = soFar
+    ? [...messages, { id: 'reply-so-far', role: 'assistant', content: soFar }]
+    : messages;
   const canSend = draft.trim().length > 0 && !working;
 
   // When a reply lands, the Bot's face talks for a moment.
@@ -288,8 +294,8 @@ export function ChatView({
               if (atEndRef.current) scrollRef.current?.scrollToEnd({ animated: false });
             }}
           >
-            {messages.map((message, index) => {
-              const next = messages[index + 1];
+            {thread.map((message, index) => {
+              const next = thread[index + 1];
               if (message.role === 'user') {
                 const grouped = next?.role === 'user';
                 return (
@@ -397,8 +403,11 @@ export function ChatView({
           {working ? (
             <View style={[styles.pill, glass]}>
               <BotAvatar id={bot.id} size={22} expression="thinking" animated onCard />
-              <Text style={[styles.pillText, { color: theme.colors.text }]}>
-                {lastMine?.state === 'queued' ? 'Sending' : 'Working'}
+              <Text
+                style={[styles.pillText, styles.pillDoing, { color: theme.colors.text }]}
+                numberOfLines={1}
+              >
+                {lastMine?.state === 'queued' ? 'Sending' : (doing ?? 'Working')}
               </Text>
               {lastMine?.state === 'running' && lastMine.createdAt ? (
                 <Text style={[styles.pillTime, { color: theme.colors.textSecondary }]}>
@@ -713,6 +722,7 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   pill: {
+    maxWidth: '92%',
     height: TOUCH_TARGET,
     borderRadius: TOUCH_TARGET / 2,
     borderWidth: StyleSheet.hairlineWidth,
@@ -730,6 +740,8 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: '600',
   },
+  // A tool's name and subject can be long: it gives way so the timer stays whole.
+  pillDoing: { flexShrink: 1 },
   pillTime: {
     fontSize: 14,
     fontVariant: ['tabular-nums'],

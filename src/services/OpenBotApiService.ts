@@ -13,6 +13,7 @@ import type {
   OpenBotConversation,
   OpenBotMessage,
   OpenBotMessageState,
+  OpenBotProgress,
   OpenBotToolCall,
 } from '../screens/openbot/types';
 import { openBotSession } from './OpenBotSessionManager';
@@ -281,14 +282,28 @@ const KNOWN_STATES: OpenBotMessageState[] = [
   'failed',
 ];
 
-/** Where a sent message is in delivery. Anything unrecognised counts as failed. */
+/** What the Bot is doing mid-turn, from a server new enough to say. */
+function progressOf(raw: unknown): OpenBotProgress | undefined {
+  if (!raw || typeof raw !== 'object') return undefined;
+  const { tools, text } = raw as { tools?: unknown; text?: unknown };
+  const calls = toolCallsOf(tools, 0);
+  const words = typeof text === 'string' && text.trim() ? text : undefined;
+  if (calls.length === 0 && !words) return undefined;
+  return { tools: calls, ...(words ? { text: words } : {}) };
+}
+
+/**
+ * Where a sent message is in delivery, and while it is running what the Bot is
+ * doing. Anything unrecognised counts as failed.
+ */
 export async function getMessageState(
   conversationId: string,
   messageId: string,
-): Promise<{ state: OpenBotMessageState; error?: string }> {
-  const result = await request<{ state: string; error?: string | null }>(
+): Promise<{ state: OpenBotMessageState; error?: string; progress?: OpenBotProgress }> {
+  const result = await request<{ state: string; error?: string | null; progress?: unknown }>(
     `/conversations/${encodeURIComponent(conversationId)}/messages/${encodeURIComponent(messageId)}`,
   );
   const state = KNOWN_STATES.find((known) => known === result.state) ?? 'failed';
-  return { state, error: result.error ?? undefined };
+  const progress = state === 'running' ? progressOf(result.progress) : undefined;
+  return { state, error: result.error ?? undefined, ...(progress ? { progress } : {}) };
 }
