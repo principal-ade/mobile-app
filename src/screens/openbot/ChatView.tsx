@@ -11,6 +11,7 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import {
+  AccessibilityInfo,
   Animated,
   Easing,
   KeyboardAvoidingView,
@@ -43,6 +44,12 @@ import type { OpenBotBot, OpenBotMessage, ReplyStep } from './types';
 
 /** Closer to the end than this still counts as reading the latest message. */
 const AT_END_SLACK = 48;
+/** How long the opening screen takes to clear once the first question is sent. */
+const CLEARING_MS = 1100;
+/** How long that question then takes to rise to the top of the thread. */
+const RISING_MS = 520;
+/** The gap the handed-over question keeps above the composer, with room for its Sent mark. */
+const HANDED_GAP = 32;
 const TOUCH_TARGET = 44;
 
 interface ChatViewProps {
@@ -139,7 +146,10 @@ export function ChatView({
   // where it is doing something: the pill while it works, and a new conversation.
   const heading =
     title ??
-    messages.find((message) => message.role === 'user')?.content.trim().split('\n')[0] ??
+    messages
+      .find((message) => message.role === 'user')
+      ?.content.trim()
+      .split('\n')[0] ??
     'New conversation';
   const [sessionsOpen, setSessionsOpen] = useState(false);
 
@@ -189,17 +199,61 @@ export function ChatView({
     openShowing(showing, at);
   };
 
-  /** An option the Bot offered, sent as the person's own message. A draft is left alone. */
-  const pick = (message: string) => {
-    if (working) return;
-    onSend(message);
+  // The first question of a conversation is handed over where the person can
+  // see it: it waits above the composer, marked sent, while the opening screen
+  // clears, then rises to where the thread shows it.
+  const [handing, setHanding] = useState<string | null>(null);
+  const [fillHeight, setFillHeight] = useState(0);
+  const [handedHeight, setHandedHeight] = useState(0);
+  const clearing = useRef(new Animated.Value(0)).current;
+  const rising = useRef(new Animated.Value(0)).current;
+  const stillRef = useRef(false);
+  useEffect(() => {
+    void AccessibilityInfo.isReduceMotionEnabled().then((still) => {
+      stillRef.current = still;
+    });
+  }, []);
+  useEffect(() => {
+    if (handing === null) return;
+    clearing.setValue(0);
+    rising.setValue(0);
+    const run = Animated.sequence([
+      Animated.timing(clearing, {
+        toValue: 1,
+        duration: CLEARING_MS,
+        useNativeDriver: true,
+      }),
+      Animated.timing(rising, {
+        toValue: 1,
+        duration: RISING_MS,
+        easing: Easing.out(Easing.cubic),
+        useNativeDriver: true,
+      }),
+    ]);
+    run.start(({ finished }) => {
+      if (finished) setHanding(null);
+    });
+    return () => run.stop();
+  }, [handing, clearing, rising]);
+  const opening = messages.length === 0 || handing !== null;
+
+  /** Sends, and starts the hand-off when this is the conversation's first question. */
+  const ask = (content: string) => {
+    if (messages.length === 0 && !stillRef.current) setHanding(content);
+    onSend(content);
     atEndRef.current = true;
     setAtEnd(true);
   };
 
+  /** An option the Bot offered, sent as the person's own message. A draft is left alone. */
+  const pick = (message: string) => {
+    if (working) return;
+    ask(message);
+  };
+
   const send = () => {
     if (!canSend) return;
-    onSend(draft.trim());
+    ask(draft.trim());
     setDraft('');
     // Sending always brings the thread back to the latest message.
     atEndRef.current = true;
@@ -208,8 +262,7 @@ export function ChatView({
 
   const onScroll = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
     const { contentOffset, contentSize, layoutMeasurement } = event.nativeEvent;
-    const next =
-      contentSize.height - layoutMeasurement.height - contentOffset.y <= AT_END_SLACK;
+    const next = contentSize.height - layoutMeasurement.height - contentOffset.y <= AT_END_SLACK;
     atEndRef.current = next;
     if (next !== atEnd) setAtEnd(next);
   };
@@ -239,7 +292,10 @@ export function ChatView({
       <View
         style={[
           styles.header,
-          { paddingTop: insets.top + 8, borderBottomColor: theme.colors.border },
+          {
+            paddingTop: insets.top + 8,
+            borderBottomColor: theme.colors.border,
+          },
         ]}
       >
         {sessions ? (
@@ -256,11 +312,7 @@ export function ChatView({
             <LucideIcon name="PanelLeft" size={22} color={theme.colors.text} />
           </TouchableOpacity>
         ) : onBack ? (
-          <TouchableOpacity
-            onPress={onBack}
-            style={styles.headerButton}
-            accessibilityLabel="Back"
-          >
+          <TouchableOpacity onPress={onBack} style={styles.headerButton} accessibilityLabel="Back">
             <LucideIcon name="ChevronLeft" size={26} color={theme.colors.text} />
           </TouchableOpacity>
         ) : null}
@@ -274,14 +326,34 @@ export function ChatView({
         </View>
       </View>
 
-      <View style={styles.fill}>
+      <View
+        style={styles.fill}
+        onLayout={(event) => setFillHeight(event.nativeEvent.layout.height)}
+      >
         {isLoading ? (
           <View style={styles.centered}>
             <LoadingSpinner size="large" color={theme.colors.primary} />
           </View>
-        ) : messages.length === 0 ? (
-          <View style={styles.centered}>
-            <BotAvatar id={bot.id} name={bot.name} size={72} expression="happy" animated />
+        ) : opening ? (
+          <Animated.View
+            style={[
+              styles.centered,
+              {
+                opacity: clearing.interpolate({
+                  inputRange: [0, 1],
+                  outputRange: [1, 0],
+                }),
+              },
+            ]}
+            pointerEvents={handing === null ? 'auto' : 'none'}
+          >
+            <BotAvatar
+              id={bot.id}
+              name={bot.name}
+              size={72}
+              expression={handing === null ? 'happy' : 'talking'}
+              animated
+            />
             <Text style={[styles.emptyTitle, { color: theme.colors.text }]}>
               Start a conversation with {bot.name}
             </Text>
@@ -296,7 +368,7 @@ export function ChatView({
                   <TouchableOpacity
                     key={question}
                     style={[styles.suggestion, { borderColor: theme.colors.border }]}
-                    onPress={() => onSend(question)}
+                    onPress={() => ask(question)}
                     accessibilityRole="button"
                   >
                     <Text style={[styles.suggestionText, { color: theme.colors.text }]}>
@@ -306,7 +378,7 @@ export function ChatView({
                 ))}
               </View>
             ) : null}
-          </View>
+          </Animated.View>
         ) : (
           <ScrollView
             ref={scrollRef}
@@ -324,10 +396,7 @@ export function ChatView({
               if (message.role === 'user') {
                 const grouped = next?.role === 'user';
                 return (
-                  <View
-                    key={message.id}
-                    style={[styles.mine, { marginBottom: grouped ? 4 : 20 }]}
-                  >
+                  <View key={message.id} style={[styles.mine, { marginBottom: grouped ? 4 : 20 }]}>
                     <View style={[styles.bubble, { backgroundColor: theme.colors.surface }]}>
                       <Text style={[styles.bubbleText, { color: theme.colors.text }]}>
                         {message.content}
@@ -414,7 +483,49 @@ export function ChatView({
           </ScrollView>
         )}
 
-        <View style={styles.floating} pointerEvents="box-none">
+        {handing !== null ? (
+          <Animated.View
+            style={[
+              styles.handed,
+              {
+                transform: [
+                  {
+                    translateY: rising.interpolate({
+                      inputRange: [0, 1],
+                      outputRange: [0, -Math.max(0, fillHeight - handedHeight - HANDED_GAP - 16)],
+                    }),
+                  },
+                ],
+              },
+            ]}
+            onLayout={(event) => setHandedHeight(event.nativeEvent.layout.height)}
+            pointerEvents="none"
+          >
+            <View style={[styles.bubble, { backgroundColor: theme.colors.surface }]}>
+              <Text style={[styles.bubbleText, { color: theme.colors.text }]}>{handing}</Text>
+            </View>
+            <Animated.Text
+              style={[
+                styles.handedSent,
+                {
+                  color: theme.colors.textSecondary,
+                  opacity: rising.interpolate({
+                    inputRange: [0, 0.4],
+                    outputRange: [1, 0],
+                    extrapolate: 'clamp',
+                  }),
+                },
+              ]}
+            >
+              ✓ Sent
+            </Animated.Text>
+          </Animated.View>
+        ) : null}
+
+        <View
+          style={[styles.floating, handing === null ? null : styles.hidden]}
+          pointerEvents="box-none"
+        >
           {waiting ? (
             <View style={[styles.pill, glass]}>
               <BotAvatar
@@ -437,7 +548,7 @@ export function ChatView({
                 style={[styles.pillText, styles.pillDoing, { color: theme.colors.text }]}
                 numberOfLines={1}
               >
-                {lastMine?.state === 'queued' ? 'Sending' : (doing ?? 'Working')}
+                {lastMine?.state === 'queued' ? 'Sending' : (doing ?? 'Thinking')}
               </Text>
               {lastMine?.state === 'running' && lastMine.createdAt ? (
                 <Text style={[styles.pillTime, { color: theme.colors.textSecondary }]}>
@@ -495,7 +606,10 @@ export function ChatView({
         <View
           style={[
             styles.approval,
-            { backgroundColor: theme.colors.surface, borderColor: theme.colors.border },
+            {
+              backgroundColor: theme.colors.surface,
+              borderColor: theme.colors.border,
+            },
           ]}
         >
           <View style={styles.approvalEyebrow}>
@@ -529,7 +643,10 @@ export function ChatView({
           overflow: 'hidden',
           opacity: composerSize,
           // Tall enough for the composer at its fullest; it only limits while closing.
-          maxHeight: composerSize.interpolate({ inputRange: [0, 1], outputRange: [0, 240] }),
+          maxHeight: composerSize.interpolate({
+            inputRange: [0, 1],
+            outputRange: [0, 240],
+          }),
         }}
       >
         <View style={[styles.composerDock, { paddingBottom: Math.max(insets.bottom, 12) }]}>
@@ -568,7 +685,9 @@ export function ChatView({
                 <View
                   style={[
                     styles.send,
-                    { backgroundColor: canSend ? theme.colors.primary : theme.colors.muted },
+                    {
+                      backgroundColor: canSend ? theme.colors.primary : theme.colors.muted,
+                    },
                   ]}
                 >
                   <LucideIcon
@@ -719,7 +838,12 @@ const styles = StyleSheet.create({
   },
   stopTitle: { fontSize: 15, fontWeight: '600' },
   stopBody: { fontSize: 14, lineHeight: 20 },
-  expert: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 6 },
+  expert: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginBottom: 6,
+  },
   expertName: { fontSize: 14, fontWeight: '600' },
   suggestions: { alignSelf: 'stretch', gap: 8, marginTop: 14 },
   suggestion: {
@@ -732,7 +856,12 @@ const styles = StyleSheet.create({
   },
   suggestionText: { fontSize: 15, lineHeight: 20 },
   steps: { gap: 3, marginBottom: 6 },
-  stepsHead: { flexDirection: 'row', alignItems: 'center', gap: 4, alignSelf: 'flex-start' },
+  stepsHead: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    alignSelf: 'flex-start',
+  },
   stepText: { fontSize: 13, lineHeight: 18 },
   stepDetail: { opacity: 0.7 },
   showingFailed: { fontSize: 13, textAlign: 'center', paddingVertical: 8 },
@@ -760,7 +889,12 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   // With no button before it, the name keeps the screen's own margin.
-  headerText: { flex: 1, minHeight: TOUCH_TARGET, justifyContent: 'center', paddingRight: 12 },
+  headerText: {
+    flex: 1,
+    minHeight: TOUCH_TARGET,
+    justifyContent: 'center',
+    paddingRight: 12,
+  },
   headerName: {
     fontSize: 16,
     fontWeight: '600',
@@ -820,6 +954,16 @@ const styles = StyleSheet.create({
     fontVariant: ['tabular-nums'],
   },
   pillSpacer: { height: TOUCH_TARGET + 8 },
+  // The first question while it is handed over: above the composer, then up to the thread's first row.
+  handed: {
+    position: 'absolute',
+    left: 16,
+    right: 16,
+    bottom: HANDED_GAP,
+    alignItems: 'flex-end',
+  },
+  handedSent: { position: 'absolute', right: 4, bottom: -20, fontSize: 12 },
+  hidden: { opacity: 0 },
   floating: {
     position: 'absolute',
     left: 0,

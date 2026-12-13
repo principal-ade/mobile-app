@@ -6,8 +6,10 @@
  * same call with its own renderer.
  */
 
-import React from 'react';
-import { Image, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import React, { useState } from 'react';
+import { Image, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+
+import { LucideIcon } from '../../components/LucideIcon';
 
 import { useTheme } from '@principal-ade/industry-theme';
 import type { OpenBotToolCall } from './types';
@@ -15,6 +17,10 @@ import type { OpenBotToolCall } from './types';
 export const OPTIONS_TOOL = 'showOptions';
 const MAX_FACES = 5;
 const FACE_OVERLAP = 9;
+/** A list longer than this is paged and can be filtered; a shorter one is shown whole. */
+const PAGED_FROM = 5;
+const PAGE_SIZE = 3;
+const ROW_HEIGHT = 52;
 
 export interface BotOption {
   title: string;
@@ -77,7 +83,12 @@ export function optionLists(calls: OpenBotToolCall[] | undefined): BotOptionList
       });
     }
     if (shown.length === 0) continue;
-    lists.push({ id: call.id, title: text(title) ?? 'Options', caption: text(caption), options: shown });
+    lists.push({
+      id: call.id,
+      title: text(title) ?? 'Options',
+      caption: text(caption),
+      options: shown,
+    });
   }
   return lists;
 }
@@ -93,20 +104,62 @@ export function OptionListCard({
   disabled?: boolean;
 }) {
   const { theme } = useTheme();
+  // A long list is shown a few rows at a time, with a box to narrow it, so it never fills the screen.
+  const long = list.options.length > PAGED_FROM;
+  const [query, setQuery] = useState('');
+  const [page, setPage] = useState(0);
+  const wanted = query.trim().toLowerCase();
+  const matching = wanted
+    ? list.options.filter((option) =>
+        `${option.title} ${option.detail ?? ''}`.toLowerCase().includes(wanted),
+      )
+    : list.options;
+  const pages = long ? Math.max(1, Math.ceil(matching.length / PAGE_SIZE)) : 1;
+  const at = Math.min(page, pages - 1);
+  const shown = long ? matching.slice(at * PAGE_SIZE, (at + 1) * PAGE_SIZE) : matching;
   return (
     <View style={[styles.card, { borderColor: theme.colors.border }]}>
       <View style={styles.head}>
-        <Text style={[styles.title, { color: theme.colors.text }]}>{list.title}</Text>
-        {list.caption ? (
-          <Text style={[styles.caption, { color: theme.colors.textMuted }]}>{list.caption}</Text>
+        <View style={styles.headWords}>
+          <Text style={[styles.title, { color: theme.colors.text }]}>{list.title}</Text>
+          {list.caption ? (
+            <Text style={[styles.caption, { color: theme.colors.textMuted }]}>{list.caption}</Text>
+          ) : null}
+        </View>
+        {long ? (
+          <TextInput
+            style={[styles.filter, { borderColor: theme.colors.border, color: theme.colors.text }]}
+            value={query}
+            onChangeText={(value) => {
+              setQuery(value);
+              setPage(0);
+            }}
+            placeholder="Filter"
+            placeholderTextColor={theme.colors.textMuted}
+            accessibilityLabel={`Filter ${list.title}`}
+            autoCapitalize="none"
+            autoCorrect={false}
+            clearButtonMode="while-editing"
+            returnKeyType="search"
+          />
         ) : null}
       </View>
-      {list.options.map((option, index) => (
+      {long && shown.length === 0 ? (
+        <View style={[styles.none, { borderTopColor: theme.colors.border }]}>
+          <Text style={[styles.caption, { color: theme.colors.textMuted }]}>
+            Nothing matches “{query.trim()}”.
+          </Text>
+        </View>
+      ) : null}
+      {shown.map((option, index) => (
         <TouchableOpacity
           key={`${index}-${option.title}`}
           style={[
             styles.row,
-            { borderTopColor: theme.colors.border, opacity: disabled ? 0.5 : 1 },
+            {
+              borderTopColor: theme.colors.border,
+              opacity: disabled ? 0.5 : 1,
+            },
           ]}
           onPress={() => onPick(option.message)}
           disabled={disabled}
@@ -126,7 +179,10 @@ export function OptionListCard({
               {option.title}
             </Text>
             {option.detail ? (
-              <Text style={[styles.detail, { color: theme.colors.textSecondary }]} numberOfLines={2}>
+              <Text
+                style={[styles.detail, { color: theme.colors.textSecondary }]}
+                numberOfLines={2}
+              >
                 {option.detail}
               </Text>
             ) : null}
@@ -159,6 +215,36 @@ export function OptionListCard({
           ) : null}
         </TouchableOpacity>
       ))}
+      {/* Rows that are not there still take their room, so the arrows stay under the thumb. */}
+      {long && shown.length > 0 && shown.length < PAGE_SIZE ? (
+        <View style={{ height: (PAGE_SIZE - shown.length) * ROW_HEIGHT }} />
+      ) : null}
+      {long && shown.length > 0 ? (
+        <View style={[styles.pager, { borderTopColor: theme.colors.border }]}>
+          <TouchableOpacity
+            style={[styles.arrow, { opacity: at === 0 ? 0.35 : 1 }]}
+            onPress={() => setPage(at - 1)}
+            disabled={at === 0}
+            accessibilityRole="button"
+            accessibilityLabel="Earlier ones"
+          >
+            <LucideIcon name="ChevronLeft" size={20} color={theme.colors.textSecondary} />
+          </TouchableOpacity>
+          <Text style={[styles.count, { color: theme.colors.textMuted }]}>
+            {at * PAGE_SIZE + 1}–{Math.min((at + 1) * PAGE_SIZE, matching.length)} of{' '}
+            {matching.length}
+          </Text>
+          <TouchableOpacity
+            style={[styles.arrow, { opacity: at >= pages - 1 ? 0.35 : 1 }]}
+            onPress={() => setPage(at + 1)}
+            disabled={at >= pages - 1}
+            accessibilityRole="button"
+            accessibilityLabel="More"
+          >
+            <LucideIcon name="ChevronRight" size={20} color={theme.colors.textSecondary} />
+          </TouchableOpacity>
+        </View>
+      ) : null}
     </View>
   );
 }
@@ -170,14 +256,50 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     overflow: 'hidden',
   },
-  head: { paddingHorizontal: 12, paddingVertical: 10, gap: 2 },
+  head: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+  },
+  headWords: { flex: 1, gap: 2 },
+  filter: {
+    width: 120,
+    height: 36,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderRadius: 10,
+    paddingHorizontal: 10,
+    paddingVertical: 0,
+    fontSize: 15,
+  },
+  none: {
+    minHeight: PAGE_SIZE * ROW_HEIGHT,
+    paddingHorizontal: 12,
+    paddingVertical: 14,
+    borderTopWidth: StyleSheet.hairlineWidth,
+  },
+  pager: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 4,
+    borderTopWidth: StyleSheet.hairlineWidth,
+  },
+  arrow: {
+    width: 44,
+    height: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  count: { fontSize: 13, fontVariant: ['tabular-nums'] },
   title: { fontSize: 15, fontWeight: '600' },
   caption: { fontSize: 13, lineHeight: 18 },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
-    minHeight: 52,
+    minHeight: ROW_HEIGHT,
     paddingHorizontal: 12,
     paddingVertical: 8,
     borderTopWidth: StyleSheet.hairlineWidth,

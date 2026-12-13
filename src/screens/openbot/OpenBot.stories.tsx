@@ -520,6 +520,77 @@ function OffersOptions() {
 
 export const ConversationOffersOptions: Story = { render: () => <OffersOptions /> };
 
+/** Eleven projects: three at a time, with arrows and a box to narrow them. */
+const COVERED: Array<[string, number]> = [
+  ['anomalyco/opencode', 268],
+  ['CopilotKit/openbot', 239],
+  ['backnotprop/plannotator', 161],
+  ['home-assistant/core', 105],
+  ['open-pencil/open-pencil', 94],
+  ['vercel/next.js', 77],
+  ['earendil-works/pi', 69],
+  ['getsentry/sentry', 59],
+  ['rails/rails', 58],
+  ['pingdotgg/t3code', 34],
+  ['django/django', 25],
+];
+const MANY: OpenBotMessage[] = [
+  { id: 'm1', role: 'user', content: 'Which projects do you cover?', createdAt: ago(2), state: 'delivered' },
+  {
+    id: 'm2',
+    role: 'assistant',
+    createdAt: ago(1),
+    content: 'Eleven projects so far. Pick one to see what changed recently.',
+    toolCalls: [
+      {
+        id: 'call-many',
+        name: 'showOptions',
+        args: {
+          title: 'Projects',
+          caption: 'Pick one to see what changed recently.',
+          options: COVERED.map(([repo, trails]) => ({
+            title: repo,
+            image: `https://github.com/${repo.split('/')[0]}.png?size=64`,
+            detail: `${trails} trails`,
+            message: `What changed recently in ${repo}?`,
+          })),
+        },
+      },
+    ],
+  },
+];
+
+export const ConversationALongListOfOptions: Story = {
+  render: () => (
+    <Phone>
+      <ChatView bot={BOTS[0]} messages={MANY} onSend={noop} onBack={noop} />
+    </Phone>
+  ),
+};
+
+/** A new conversation that takes the first question: it waits, marked sent, then rises into the thread. */
+function AsksFirstQuestion() {
+  const [messages, setMessages] = useState<OpenBotMessage[]>([]);
+  return (
+    <Phone>
+      <ChatView
+        bot={BOTS[1]}
+        messages={messages}
+        onSend={(content) =>
+          setMessages((all) => [
+            ...all,
+            { id: `sent-${all.length}`, role: 'user', content, createdAt: ago(0), state: 'running' },
+          ])
+        }
+        onBack={noop}
+        suggestions={['Which open source repos can I ask you about?', 'What has changed most recently?']}
+      />
+    </Phone>
+  );
+}
+
+export const ConversationFirstQuestion: Story = { render: () => <AsksFirstQuestion /> };
+
 export const ConversationBotWorking: Story = {
   render: () => (
     <Phone>
