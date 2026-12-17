@@ -34,6 +34,7 @@ import { LucideIcon } from '../../components/LucideIcon';
 import { BotAvatar } from './BotAvatar';
 import { SubsystemDock } from '../../components/SubsystemGraph/SubsystemDock';
 import { BotMarkdown } from './BotMarkdown';
+import { MetricsCard, TableCard, metricCards, tableCards } from './DataCards';
 import { OptionListCard, optionLists } from './OptionList';
 import { SessionsPanel } from './SessionsPanel';
 import type { ChatSessions } from './SessionsPanel';
@@ -448,6 +449,12 @@ export function ChatView({
                       onShow={(at) => show(showing, at)}
                     />
                   ) : null}
+                  {metricCards(message.toolCalls).map((card) => (
+                    <MetricsCard key={card.id} card={card} />
+                  ))}
+                  {tableCards(message.toolCalls).map((card) => (
+                    <TableCard key={card.id} card={card} />
+                  ))}
                   {optionLists(message.toolCalls).map((list) => (
                     <OptionListCard key={list.id} list={list} onPick={pick} disabled={working} />
                   ))}

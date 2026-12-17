@@ -568,6 +568,84 @@ export const ConversationALongListOfOptions: Story = {
   ),
 };
 
+const FIGURES: OpenBotMessage[] = [
+  { id: 'm1', role: 'user', content: 'What did we spend this month?', createdAt: ago(2), state: 'delivered' },
+  {
+    id: 'm2',
+    role: 'assistant',
+    createdAt: ago(1),
+    content: 'So far this month, from each provider\u2019s own figures. Inference is most of it.',
+    toolCalls: [
+      {
+        id: 'call-figures',
+        name: 'showMetrics',
+        args: {
+          title: 'Spend this month',
+          caption: 'Month to date, read a minute ago.',
+          metrics: [
+            { label: 'Inference', value: '$412.80', change: '+18% on last month', changeTone: 'caution' },
+            { label: 'Cloudflare', value: '$31.07', change: 'Level with last month' },
+            { label: 'Neon', value: '$19.44', change: '-6% on last month', changeTone: 'positive' },
+            { label: 'Site visits', value: '8,214', change: '+1,102 this week', changeTone: 'positive', link: 'https://example.com/visits' },
+            { label: 'App downloads', value: '63', change: 'Sales reports failed twice', changeTone: 'negative' },
+          ],
+        },
+      },
+    ],
+  },
+];
+
+export const ConversationShowsFigures: Story = {
+  render: () => (
+    <Phone>
+      <ChatView bot={BOTS[1]} messages={FIGURES} onSend={noop} onBack={noop} />
+    </Phone>
+  ),
+};
+
+const ASKED: Array<[string, string, number, string]> = [
+  ['ada-l', 'acme/compiler', 14, '12 Dec'],
+  ['grace-h', 'navy/cobol-tools', 9, '12 Dec'],
+  ['linus-t', 'kernel/sched', 31, '13 Dec'],
+  ['margaret-h', 'apollo/guidance', 4, '13 Dec'],
+  ['dennis-r', 'bell/unix', 22, '14 Dec'],
+  ['barbara-l', 'mit/clu', 7, '14 Dec'],
+  ['ken-t', 'bell/plan9', 18, '15 Dec'],
+  ['radia-p', 'dec/spanning-tree', 3, '15 Dec'],
+  ['edsger-d', 'thu/shortest-path', 11, '16 Dec'],
+  ['frances-a', 'ibm/optimizer', 6, '16 Dec'],
+];
+const ROWS: OpenBotMessage[] = [
+  { id: 'm1', role: 'user', content: 'Who asked for early access this week?', createdAt: ago(2), state: 'delivered' },
+  {
+    id: 'm2',
+    role: 'assistant',
+    createdAt: ago(1),
+    content: 'Ten people since Saturday. Tap a column to sort by it.',
+    toolCalls: [
+      {
+        id: 'call-rows',
+        name: 'showTable',
+        // As JSON text, the other way the server stores a call's arguments.
+        args: JSON.stringify({
+          title: 'Sign-ups this week',
+          caption: 'Trails counts the trails already made for their repository.',
+          columns: ['Who', 'Repository', 'Trails', 'Asked'],
+          rows: ASKED.map((cells) => ({ cells })),
+        }),
+      },
+    ],
+  },
+];
+
+export const ConversationShowsATable: Story = {
+  render: () => (
+    <Phone>
+      <ChatView bot={BOTS[1]} messages={ROWS} onSend={noop} onBack={noop} />
+    </Phone>
+  ),
+};
+
 /** A new conversation that takes the first question: it waits, marked sent, then rises into the thread. */
 function AsksFirstQuestion() {
   const [messages, setMessages] = useState<OpenBotMessage[]>([]);
