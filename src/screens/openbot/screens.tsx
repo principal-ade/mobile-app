@@ -4,7 +4,7 @@
  * thin containers the navigator mounts in sign-in-first mode.
  */
 
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useState } from 'react';
 import { Linking } from 'react-native';
 import { useFocusEffect, useNavigation, useRoute } from '@react-navigation/native';
 import type { NavigationProp, RouteProp } from '@react-navigation/native';
@@ -15,7 +15,7 @@ import { useAuth } from '../../hooks/useAuth';
 import { useOpenBotChats } from '../../hooks/useOpenBotChats';
 import { useOpenBotConversation } from '../../hooks/useOpenBotConversation';
 import type { RootStackParamList } from '../../navigation/types';
-import { listBots } from '../../services/OpenBotApiService';
+import { listBots, listConversations } from '../../services/OpenBotApiService';
 import { openBotConfig, trailsEnabled } from '../../utils/config';
 import { AccountView } from './AccountView';
 import { ChatView } from './ChatView';
@@ -244,16 +244,23 @@ export function AccountScreen() {
   const { signOut: signOutOfApp } = useOpenBot();
   const { user, signIn, signOut: disconnectGitHub } = useAuth();
   const [bots, setBots] = useState<OpenBotBot[]>([]);
+  const [conversations, setConversations] = useState<OpenBotConversation[]>([]);
 
-  useEffect(() => {
-    let alive = true;
-    listBots()
-      .then((granted) => alive && setBots(granted))
-      .catch(() => undefined);
-    return () => {
-      alive = false;
-    };
-  }, []);
+  // Read each time the tab comes forward, so a conversation just had is the one continued.
+  useFocusEffect(
+    useCallback(() => {
+      let alive = true;
+      listBots()
+        .then((granted) => alive && setBots(granted))
+        .catch(() => undefined);
+      listConversations()
+        .then((had) => alive && setConversations(had))
+        .catch(() => undefined);
+      return () => {
+        alive = false;
+      };
+    }, []),
+  );
 
   return (
     <AccountView
@@ -265,6 +272,8 @@ export function AccountScreen() {
           agentId: bot.id,
           botName: bot.name,
           botDescription: bot.description,
+          // Tapping a Bot continues the latest conversation with it, if there is one.
+          conversationId: conversations.find((item) => item.agentIds.includes(bot.id))?.id,
         })
       }
       {...(trailsEnabled

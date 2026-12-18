@@ -41,6 +41,32 @@ export function BotMarkdown({ children }: { children: string }) {
         );
       }
 
+      /**
+       * The Text around a paragraph's words, with a sliver of spare height under them.
+       *
+       * On iOS a Text with no line limit is drawn into its frame with clipping as the frame's line
+       * break mode (RCTTextLayoutManager). The frame's height is the measured height rounded to
+       * the pixel grid along with everything above it, and now and then it comes out a third of a
+       * point short. The last line then does not fit, and the line before it is drawn clipped
+       * instead of wrapped: its end runs off the edge and a blank line is left under it. The spare
+       * line is one point tall and empty, so when the frame is short it is the one that goes.
+       */
+      text(children: string | React.ReactNode[], style?: TextStyle) {
+        if (typeof children === 'string') {
+          return (
+            <Text selectable key={this.getKey()} style={style}>
+              {children}
+            </Text>
+          );
+        }
+        return (
+          <Text selectable key={this.getKey()} style={style}>
+            {children}
+            {Platform.OS === 'ios' ? <Text style={styles.spare}>{'\n '}</Text> : null}
+          </Text>
+        );
+      }
+
       link(children: string | React.ReactNode[], href: string, linkStyle?: TextStyle) {
         return (
           <Text
@@ -107,6 +133,7 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     marginBottom: 10,
   },
+  spare: { fontSize: 1, lineHeight: 1 },
   codeText: {
     fontFamily: MONO,
     fontSize: 13,
