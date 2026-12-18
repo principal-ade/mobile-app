@@ -57,7 +57,9 @@ const appId =
     : Constants.expoConfig?.ios?.bundleIdentifier;
 
 export const openBotConfig = {
-  baseUrl: (extra.openBotUrl ?? 'https://openbot.dev-feed.workers.dev').replace(/\/+$/, ''),
+  // This has to be the address the server calls itself: sign-in checks the
+  // `iss` it sends back against this, and refuses a reply from any other name.
+  baseUrl: (extra.openBotUrl ?? 'https://team.principalai.app').replace(/\/+$/, ''),
   // OpenBot only sends an installed app back through a reversed-domain scheme
   // (RFC 8252), so this uses the app id rather than the `principal-ai` scheme.
   redirectUri: `${appId ?? 'com.noetic-labs.principal-ai-mobile'}:/oauth/callback`,
