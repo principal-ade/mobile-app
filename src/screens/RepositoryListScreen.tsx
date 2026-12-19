@@ -298,10 +298,7 @@ export default function RepositoryListScreen({ navigation }: Props) {
               data={contents}
               keyExtractor={(item) => item.sha}
               renderItem={({ item }) => {
-                const borderColor =
-                  theme.colors.border ??
-                  (theme.colors as Record<string, string>).outline ??
-                  theme.colors.textSecondary;
+                const borderColor = theme.colors.border;
 
                 return (
                   <TouchableOpacity

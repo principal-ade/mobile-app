@@ -1,6 +1,6 @@
 import './src/utils/localStorage'; // Polyfill localStorage for React Native
 import { StatusBar } from 'expo-status-bar';
-import { ThemeProvider, iceTangerineDarkTheme } from '@principal-ade/industry-theme';
+import { ThemeProvider, slateNeonTheme } from '@principal-ade/industry-theme';
 import AppNavigator from './src/navigation/AppNavigator';
 import { AuthProvider } from './src/context/AuthContext';
 import { CollectionsProvider } from './src/context/CollectionsContext';
@@ -57,7 +57,7 @@ function MultiAccountAwareProviders({ children }: PropsWithChildren) {
 export default function App() {
   return (
     <ErrorBoundary>
-      <ThemeProvider theme={iceTangerineDarkTheme}>
+      <ThemeProvider theme={slateNeonTheme}>
         <OpenBotProvider>
           <MultiAccountProvider>
             <MultiAccountAwareProviders>
