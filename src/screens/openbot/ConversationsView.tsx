@@ -23,6 +23,8 @@ interface ConversationsViewProps {
   /** Start a new conversation with a Bot. */
   onStartChat: (bot: OpenBotBot) => void;
   onRetry?: () => void;
+  /** Open the account screen. Leave out where the screen has another way there, such as a tab. */
+  onAccount?: () => void;
 }
 
 /** A Bot dozes off once its conversation has been quiet this long. */
@@ -55,6 +57,7 @@ export function ConversationsView({
   onOpenConversation,
   onStartChat,
   onRetry,
+  onAccount,
 }: ConversationsViewProps) {
   const { theme } = useTheme();
   const insets = useSafeAreaInsets();
@@ -71,6 +74,16 @@ export function ConversationsView({
     <View style={[styles.container, { backgroundColor: theme.colors.background }]}>
       <View style={[styles.header, { paddingTop: insets.top + 12 }]}>
         <Text style={[styles.title, { color: theme.colors.text }]}>Chat</Text>
+        {onAccount ? (
+          <TouchableOpacity
+            onPress={onAccount}
+            style={styles.account}
+            accessibilityRole="button"
+            accessibilityLabel="Account"
+          >
+            <LucideIcon name="User" size={22} color={theme.colors.text} />
+          </TouchableOpacity>
+        ) : null}
       </View>
 
       {isLoading ? (
@@ -215,9 +228,14 @@ export function ConversationsView({
 const styles = StyleSheet.create({
   container: { flex: 1 },
   header: {
-    paddingHorizontal: 20,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingLeft: 20,
+    paddingRight: 8,
     paddingBottom: 8,
   },
+  account: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   title: {
     fontSize: 30,
     fontWeight: '700',

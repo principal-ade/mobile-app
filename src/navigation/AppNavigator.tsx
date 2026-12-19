@@ -38,7 +38,7 @@ import { MakeTrailScreen } from '../screens/auth/MakeTrailScreen';
 import { useTheme } from '@principal-ade/industry-theme';
 import { useAuth } from '../hooks/useAuth';
 import { useOpenBot } from '../context/OpenBotContext';
-import { signInFirst, trailsEnabled } from '../utils/config';
+import { chatOnly, signInFirst, trailsEnabled } from '../utils/config';
 import {
   AccountScreen,
   BookmarksGateScreen,
@@ -468,7 +468,8 @@ function MainTabs() {
       initialRouteName={signInFirst ? 'Chat' : 'Trails'}
       screenOptions={{
         headerShown: false,
-        tabBarStyle: {
+        // Chat alone needs no tab bar: its conversations panel leads to the account screen.
+        tabBarStyle: chatOnly ? { display: 'none' } : {
           backgroundColor: theme.colors.background,
           borderTopColor: theme.colors.border,
           paddingBottom: insets.bottom > 0 ? insets.bottom - 8 : 8,
@@ -593,6 +594,7 @@ function MainTabs() {
       />
       </>
       ) : null}
+      {chatOnly ? null : (
       <Tab.Screen
         name="About"
         component={signInFirst ? AccountScreen : AboutStackNavigator}
@@ -631,6 +633,7 @@ function MainTabs() {
           },
         })}
       />
+      )}
     </Tab.Navigator>
     <RecentViewChooser
       visible={recentViewChooserVisible}
@@ -771,6 +774,13 @@ export default function AppNavigator() {
               <RootStack.Screen
                 name="ChatThread"
                 component={ChatThreadScreen}
+                options={{ headerShown: false }}
+              />
+            ) : null}
+            {chatOnly ? (
+              <RootStack.Screen
+                name="Account"
+                component={AccountScreen}
                 options={{ headerShown: false }}
               />
             ) : null}

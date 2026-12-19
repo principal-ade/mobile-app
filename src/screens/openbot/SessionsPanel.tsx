@@ -34,6 +34,8 @@ export interface ChatSessions {
   onNew: () => void;
   /** The panel is about to show: the moment to refresh the list. */
   onShow?: () => void;
+  /** Open the account screen. Leave out where the screen has another way there, such as a tab. */
+  onAccount?: () => void;
 }
 
 interface SessionsPanelProps extends ChatSessions {
@@ -51,6 +53,7 @@ export function SessionsPanel({
   bots = [],
   onOpen,
   onNew,
+  onAccount,
   aboveTabBar,
 }: SessionsPanelProps) {
   const { theme } = useTheme();
@@ -83,6 +86,7 @@ export function SessionsPanel({
       items: conversations.filter((item) => dayGroup(item.lastMessageAt) === label),
     }))
     .filter((group) => group.items.length > 0);
+  const bottom = aboveTabBar ? 0 : insets.bottom;
 
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents={open ? 'auto' : 'none'}>
@@ -141,9 +145,8 @@ export function SessionsPanel({
         </TouchableOpacity>
 
         <ScrollView
-          contentContainerStyle={{
-            paddingBottom: (aboveTabBar ? 0 : insets.bottom) + 16,
-          }}
+          style={styles.list}
+          contentContainerStyle={{ paddingBottom: (onAccount ? 0 : bottom) + 16 }}
         >
           {groups.length === 0 ? (
             <Text style={[styles.empty, { color: theme.colors.textMuted }]}>
@@ -204,6 +207,28 @@ export function SessionsPanel({
             </View>
           ))}
         </ScrollView>
+
+        {onAccount ? (
+          <View
+            style={[
+              styles.foot,
+              { borderTopColor: theme.colors.border, paddingBottom: Math.max(bottom, 8) },
+            ]}
+          >
+            <TouchableOpacity
+              style={styles.account}
+              onPress={() => {
+                onClose();
+                onAccount();
+              }}
+              accessibilityRole="button"
+            >
+              <LucideIcon name="User" size={20} color={theme.colors.text} />
+              <Text style={[styles.accountText, { color: theme.colors.text }]}>Account</Text>
+              <LucideIcon name="ChevronRight" size={18} color={theme.colors.textMuted} />
+            </TouchableOpacity>
+          </View>
+        ) : null}
       </Animated.View>
     </View>
   );
@@ -267,4 +292,15 @@ const styles = StyleSheet.create({
   rowTitleCurrent: { fontWeight: '600' },
   rowSub: { fontSize: 12 },
   empty: { fontSize: 14, paddingHorizontal: 16, paddingTop: 24 },
+  list: { flex: 1 },
+  foot: { borderTopWidth: StyleSheet.hairlineWidth, paddingTop: 8, paddingHorizontal: 8 },
+  account: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    minHeight: 48,
+    paddingHorizontal: 8,
+    borderRadius: 10,
+  },
+  accountText: { flex: 1, fontSize: 15, fontWeight: '600' },
 });

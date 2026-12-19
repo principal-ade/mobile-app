@@ -310,6 +310,8 @@ export type RootStackParamList = {
     botDescription?: string;
     conversationId?: string;
   };
+  // The account screen, opened over the chat when the app has no tabs.
+  Account: undefined;
   LearnTrails: undefined;
   SampleTrail: undefined;
   MakeTrail: undefined;

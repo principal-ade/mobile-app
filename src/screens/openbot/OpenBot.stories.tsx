@@ -424,6 +424,30 @@ function WithSessions() {
 
 export const ConversationWithSessions: Story = { render: () => <WithSessions /> };
 
+/** With chat as the whole app there are no tabs, and the panel ends in the way to the account. */
+function WithSessionsAndAccount() {
+  const [currentId, setCurrentId] = useState<string | undefined>('s1');
+  return (
+    <Phone>
+      <ChatView
+        bot={BOTS[0]}
+        messages={currentId === 's1' ? THREAD : []}
+        onSend={noop}
+        sessions={{
+          conversations: SESSIONS,
+          currentId,
+          bots: [BOTS[0]],
+          onOpen: (conversation) => setCurrentId(conversation.id),
+          onNew: () => setCurrentId(undefined),
+          onAccount: noop,
+        }}
+      />
+    </Phone>
+  );
+}
+
+export const ConversationWithoutTabs: Story = { render: () => <WithSessionsAndAccount /> };
+
 /** A reply that offers things to pick from: tapping one sends it as the next message. */
 const OFFERS: OpenBotMessage[] = [
   {

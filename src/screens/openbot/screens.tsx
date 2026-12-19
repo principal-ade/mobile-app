@@ -16,7 +16,7 @@ import { useOpenBotChats } from '../../hooks/useOpenBotChats';
 import { useOpenBotConversation } from '../../hooks/useOpenBotConversation';
 import type { RootStackParamList } from '../../navigation/types';
 import { listBots, listConversations } from '../../services/OpenBotApiService';
-import { openBotConfig, trailsEnabled } from '../../utils/config';
+import { chatOnly, openBotConfig, trailsEnabled } from '../../utils/config';
 import { AccountView } from './AccountView';
 import { ChatView } from './ChatView';
 import { ConnectGitHubGate } from './ConnectGitHubGate';
@@ -92,6 +92,7 @@ export function ChatListScreen() {
         // Tapping a Bot continues the latest conversation with it, if there is one.
         open(bot.id, conversations.find((item) => item.agentIds.includes(bot.id))?.id)
       }
+      {...(chatOnly ? { onAccount: () => navigation.navigate('Account') } : null)}
     />
   );
 }
@@ -145,6 +146,7 @@ function PrincipalSession({
   /** Open another conversation, or a new one with no id. */
   onPick: (conversationId?: string) => void;
 }) {
+  const navigation = useNavigation<RootNavigation>();
   const { messages, isLoading, send, retry, stop, conversationId } = useOpenBotConversation(
     bot.id,
     opened,
@@ -164,7 +166,7 @@ function PrincipalSession({
       onStop={stop}
       suggestions={STARTERS}
       onReviewApproval={() => void Linking.openURL(openBotConfig.baseUrl)}
-      aboveTabBar
+      aboveTabBar={!chatOnly}
       {...(named ? { title: named } : null)}
       sessions={{
         conversations,
@@ -173,6 +175,8 @@ function PrincipalSession({
         onOpen: (conversation) => onPick(conversation.id),
         onNew: () => onPick(undefined),
         onShow: onReload,
+        // With no tabs, the panel is the way to the account screen.
+        ...(chatOnly ? { onAccount: () => navigation.navigate('Account') } : null),
       }}
     />
   );
@@ -246,7 +250,7 @@ export function AccountScreen() {
   const [bots, setBots] = useState<OpenBotBot[]>([]);
   const [conversations, setConversations] = useState<OpenBotConversation[]>([]);
 
-  // Read each time the tab comes forward, so a conversation just had is the one continued.
+  // Read each time the screen comes forward, so a conversation just had is the one continued.
   useFocusEffect(
     useCallback(() => {
       let alive = true;
@@ -264,6 +268,7 @@ export function AccountScreen() {
 
   return (
     <AccountView
+      {...(chatOnly ? { onBack: () => navigation.goBack() } : null)}
       // The principal Bot is the Chat tab. What is listed here are the Bots it can turn to.
       bots={bots.some((bot) => bot.principal) ? bots.filter((bot) => !bot.principal) : bots}
       {...(bots.some((bot) => bot.principal) ? { botsHeading: 'YOUR EXPERTS' } : null)}

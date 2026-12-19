@@ -29,6 +29,8 @@ interface AccountViewProps {
   onConnectGitHub?: () => void;
   onDisconnectGitHub?: () => void;
   onSignOut: () => void;
+  /** Leave the screen. Set where it is opened over the chat and not shown as a tab. */
+  onBack?: () => void;
 }
 
 export function AccountView({
@@ -40,6 +42,7 @@ export function AccountView({
   onConnectGitHub,
   onDisconnectGitHub,
   onSignOut,
+  onBack,
 }: AccountViewProps) {
   const { theme } = useTheme();
   const insets = useSafeAreaInsets();
@@ -97,8 +100,21 @@ export function AccountView({
   return (
     <ScrollView
       style={{ backgroundColor: theme.colors.background }}
-      contentContainerStyle={{ paddingTop: insets.top + 12, paddingBottom: 32 }}
+      contentContainerStyle={{
+        paddingTop: insets.top + (onBack ? 4 : 12),
+        paddingBottom: (onBack ? insets.bottom : 0) + 32,
+      }}
     >
+      {onBack ? (
+        <TouchableOpacity
+          onPress={onBack}
+          style={styles.back}
+          accessibilityRole="button"
+          accessibilityLabel="Back"
+        >
+          <LucideIcon name="ChevronLeft" size={26} color={theme.colors.text} />
+        </TouchableOpacity>
+      ) : null}
       <Text style={[styles.title, { color: theme.colors.text }]}>You</Text>
 
       <View style={styles.identity}>
@@ -212,6 +228,7 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     paddingHorizontal: 20,
   },
+  back: { width: 44, height: 44, marginLeft: 8, alignItems: 'center', justifyContent: 'center' },
   identity: {
     alignItems: 'center',
     gap: 16,

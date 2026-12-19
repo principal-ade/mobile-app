@@ -80,3 +80,9 @@ export const signInFirst: boolean = extra.signInFirst === true;
  * extra.trails. Outside that mode it is the whole app, so it is always on.
  */
 export const trailsEnabled: boolean = !signInFirst || extra.trails === true;
+
+/**
+ * Chat is the whole app: there are no tabs, and the account screen is opened
+ * from the conversations panel.
+ */
+export const chatOnly: boolean = signInFirst && !trailsEnabled;
